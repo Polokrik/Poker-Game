@@ -1,5 +1,5 @@
 const assert = require('assert');
-const load = require('./load');
+const load = require('./load.cjs');
 process.env.EXPORTS = 'RANKS,HAND_NAMES,best,cmp,equity,equityVs,parseCard,chen,handLabel,newGame,startHand,act,legal,botDecide,pot,sidePots,analyze,fullDeck,cardKey,live,rangeAction,rangePct,rangeGrid,labelScore,preflopAdvice,QUESTIONS,SITUATIONS,CHAPTERS';
 const E = load(['engine.js', 'game.js', 'bots.js', 'ranges.js', 'content.js', 'situations.js']);
 const h = s => s.split(' ').map(E.parseCard);
