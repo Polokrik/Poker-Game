@@ -62,7 +62,10 @@ export function faceSVG(c) {
   return `<svg viewBox="0 0 71 100" class="face" role="img" aria-label="${cardName(c)}">${cache[key]}</svg>`;
 }
 
-const BACKS = { bleu: ['#1d4fb8', '#7fb0ff'], rouge: ['#b02135', '#ffb0b0'], noir: ['#23262e', '#9aa3b5'], gris: ['#6d7480', '#e3e7ee'], orange: ['#d4660d', '#ffe08a'], beige: ['#c9bd98', '#6e6240'] };
+/** Emplacement vide, marqué de son enseigne, comme les bases d'un solitaire. */
+export const slotSVG = s => `<svg viewBox="0 0 71 100" class="face" aria-hidden="true"><rect x="1.5" y="1.5" width="68" height="97" rx="4" fill="#0003" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/><path d="${SUIT_PATH[s]}" transform="translate(35.5 50) scale(1.5)" fill="#fff" fill-opacity=".5"/></svg>`;
+
+export const BACKS = { bleu: ['#1d4fb8', '#7fb0ff'], rouge: ['#b02135', '#ffb0b0'], noir: ['#23262e', '#9aa3b5'], gris: ['#6d7480', '#e3e7ee'], orange: ['#d4660d', '#ffe08a'], beige: ['#c9bd98', '#6e6240'] };
 /** Dos : des pistes de circuit imprimé. */
 export function backSVG(kind = 'bleu') {
   const [a, b] = BACKS[kind] || BACKS.bleu;

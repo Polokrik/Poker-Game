@@ -1,4 +1,4 @@
-// Trèfle, l'assistant : il parle dans une bulle jaune en haut de la fenêtre de jeu.
+// Trèfle, le coach : il parle dans une bulle, à la table comme dans le mode spécial.
 import { trefle } from './art.js';
 import { $, h } from './dom.js';
 import { sfx } from './sfx.js';

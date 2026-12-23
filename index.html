@@ -3,21 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Carte mère</title>
-<meta name="description" content="Un roguelike de poker Hold'em sur un PC de 2001 : deux cartes, un flop, des extensions à enficher et des virus à nettoyer.">
-<meta name="theme-color" content="#1e5cd6">
+<title>Hold’em Académie</title>
+<meta name="description" content="Apprendre le Texas Hold'em en jouant : une table contre cinq adversaires, un coach, un cours, des exercices, et un mode roguelike.">
+<meta name="theme-color" content="#075a27">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/os.css">
-<link rel="stylesheet" href="css/game.css">
+<link rel="preload" href="assets/fonts/title-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/table.css">
+<link rel="stylesheet" href="css/special.css">
 </head>
 <body>
-<div id="pc">
-  <main id="desk"><div id="wall"></div><div id="icons"></div></main>
-  <div id="task"><button id="start" aria-haspopup="true" aria-expanded="false">jouer</button><div id="tasks"></div><div id="tray"><button id="mute" aria-label="Couper le son"></button><span id="clock"></span></div></div>
-</div>
-<div id="boot"><div class="logo"></div><p>Carte mère</p><div class="load"><i></i></div></div>
+<header id="top"><a id="brand" href="#/home" aria-label="Accueil"></a><button id="opt" class="btn quiet">Options</button></header>
+<nav id="nav" aria-label="Principal">
+  <a href="#/home" data-r="home"><i>♠</i>Jouer</a>
+  <a href="#/learn" data-r="learn"><i class="r">♥</i>Cours</a>
+  <a href="#/train" data-r="train"><i class="r">♦</i>Exercices</a>
+  <a href="#/quiz" data-r="quiz"><i>♣</i>Quiz</a>
+  <a href="#/special" data-r="special"><i class="j">★</i>Spécial</a>
+</nav>
+<main id="app"></main>
+<noscript>Hold’em Académie a besoin de JavaScript.</noscript>
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

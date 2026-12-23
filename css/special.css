@@ -1,0 +1,157 @@
+/* Le mode « Carte mère » : la carte et son processeur, posés sur le même tapis que la table. */
+.lead{display:flex;align-items:center;gap:18px}.lead svg{display:block}.lead h1{font-size:36px}.lead p{margin-top:6px}
+.speed{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 0;padding:0;list-style:none;border:1px solid var(--hair);border-radius:8px}
+.speed li{padding:10px 6px;text-align:center;line-height:1.3}.speed li+li{border-left:1px solid var(--hair)}
+.speed b{display:block;font:700 30px/1.1 var(--title);color:var(--yellow)}
+.strips{display:flex;flex-direction:column;margin-top:8px}
+
+.run.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}
+.run.virus{--felt:#7a1a20;--felt-2:#5a1015}
+.ttl{flex:1;min-width:0;font:700 17px/1.15 var(--title);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.counts{display:flex;gap:12px;font-size:12.5px;line-height:1.1;color:#ffffffd9}
+.counts span{display:flex;flex-direction:column;align-items:center}.counts b{font-size:17px;color:#fff}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+
+/* Compteurs */
+.panel{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--felt-2)}
+.led{display:flex;flex-direction:column;min-width:96px;line-height:1.1}.led small{color:#ffffffd9}
+.led b{font:700 25px/1.15 var(--title);font-variant-numeric:tabular-nums}
+.led:last-child:not(:first-child){text-align:right}
+.face-btn{width:48px;height:48px;flex:none;padding:3px;border:1px solid var(--hair);border-radius:10px;background:none}
+.face-btn svg{display:block;width:100%;height:100%}
+.prog{height:8px;border-radius:4px;background:#0000004d;overflow:hidden}
+.prog i{display:block;height:100%;width:var(--p,0%);background:var(--yellow);transition:width .4s}
+.play .prog{flex:none;border-radius:0}
+.side,.main{display:contents}.ladder{display:none}
+
+/* La carte mère */
+.mobo{flex:none;padding:8px 8px 9px;background:#12332f radial-gradient(circle at 1px 1px,#ffffff14 1px,transparent 1.4px) 0 0/12px 12px}
+.slots:has(.slot){gap:5px}
+.pcb .slots{display:flex;gap:5px}
+.slot{flex:1 1 0;min-width:0;height:60px;padding:0;border:0;position:relative;display:flex;flex-direction:column;align-items:center}
+.slot.vide{justify-content:center}
+.slot.vide i{width:88%;height:13px;border-radius:2px;background:repeating-linear-gradient(90deg,#c69a34 0 2px,#2b2412 2px 4px) 50% 50%/calc(100% - 8px) 5px no-repeat,#d9d3bd}
+.slot.plein{padding-top:5px;gap:2px;border-radius:5px 5px 1px 1px;background:#2459b0;color:#fff}
+.slot.r1{background:#6a37a0}.slot.r2{background:#b0480f}
+.slot.plein::after{content:"";position:absolute;left:6px;right:6px;bottom:-4px;height:6px;background:repeating-linear-gradient(90deg,#f0c757 0 3px,#8a6716 3px 5px)}
+.slot span{max-width:100%;padding:0 3px;font-size:11px;line-height:1.05;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot.off{filter:grayscale(1) brightness(.6)}
+.slot.lit{animation:lit .42s}
+@keyframes lit{30%{transform:translateY(-5px) scale(1.07);filter:brightness(1.4)}}
+.wires{height:15px;margin-top:4px}.wires svg{display:block;width:100%;height:100%}
+.wires path{fill:none;stroke:#b3752e;stroke-width:2.2;vector-effect:non-scaling-stroke}
+.wires path.lit{animation:wire .42s}
+@keyframes wire{25%{stroke:#fff3a8;stroke-width:4.5}}
+.cpu{margin:0 4px 2px;padding:7px 10px 9px;border:2px solid #d9ab3f;border-radius:5px;background:#1c1f26;color:#fff}
+.cpu .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:20px;margin-bottom:5px}
+.cpu .lab b{font:700 16px/1.2 var(--title)}.cpu .lab span{font-size:13px;color:#c9cdd6}
+.calc{display:flex;align-items:center;gap:5px}.calc i{font-style:normal;color:#aab0bd}
+.calc b{padding:7px;border-radius:4px;font:700 20px/1 var(--ui);font-variant-numeric:tabular-nums;text-align:center}
+.calc .long{font-size:15px;padding-block:9.5px}
+.calc .pts{flex:1.1;background:var(--blue)}.calc .mul{flex:1;background:var(--red)}.calc .spd{min-width:30px;padding-inline:2px;color:var(--yellow)}.calc .tot{flex:1.4;background:#000;text-align:right}
+.cpu.dim .calc b{opacity:.5}
+.bump{animation:bump .2s}@keyframes bump{40%{transform:scale(1.18)}}
+.vstrip{flex:none;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:0;background:#2b0609;color:#fff;text-align:left;font-size:14px;line-height:1.25}
+
+/* Le tapis */
+.felt{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:4px 8px 6px;overflow:hidden}
+.stages{display:grid;grid-template-columns:calc(var(--bw)*3 + 14px) var(--bw) var(--bw);gap:7px}
+.stage{padding:4px 0;border-bottom:2px solid #ffffff4d;font-size:13px;line-height:1;text-align:center;white-space:nowrap;color:#ffffffd9}
+.stage.on{color:#fff;font-weight:700;border-color:var(--yellow)}.stage.past{opacity:.55}
+.board{display:flex;gap:7px}.board .card{width:var(--bw)}
+.hole{display:flex;gap:4px;padding-top:12px}.hole .card{width:var(--hw)}
+.run .card{transition:transform .11s ease-out,opacity .16s}
+.card.trou{display:flex;align-items:center;justify-content:center;border-radius:5px;box-shadow:inset 0 0 0 1.5px #ffffff59;color:#ffffffb8;font-size:13px}
+.hole .card.sel{transform:translateY(-14px)}
+.card.used::before{content:"";position:absolute;inset:-1px;z-index:1;border-radius:6px;box-shadow:0 0 0 3px var(--yellow);pointer-events:none}.run .used{outline:0}
+.card.gone{opacity:0;transform:translateY(-26px) scale(.9)}
+.card.hit{animation:hit .2s}@keyframes hit{45%{transform:translateY(-12px) scale(1.1) rotate(-2deg)}}
+.card .ext{position:absolute;right:-2px;bottom:5px;z-index:2;padding:3px 4px;border-radius:2px;background:#444;color:#fff;font:700 11px/1 var(--ui)}
+.ext.zip{background:#8a5a00}.ext.exe{background:#a81a24}.ext.tmp{background:#525a68}.ext.gif{background:#70279b}.ext.dat{background:#0a5f51}
+.card.bad .face{filter:grayscale(.7) brightness(.8)}
+.card.bad::after{content:"";position:absolute;inset:0;border-radius:5px;background:repeating-linear-gradient(135deg,#b3201a70 0 5px,transparent 5px 11px)}
+.cmds{flex:none;display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:8px;padding:8px 10px calc(10px + var(--sab));background:var(--felt-2)}
+.cmds.two{grid-template-columns:1fr 1.6fr}
+.cmds .btn{flex-direction:column;gap:1px;min-height:54px;padding:4px 6px;font-size:15.5px;white-space:normal}
+.cmds small{display:block;min-height:16px;font-size:13px;font-weight:400;line-height:1.2}
+.burst{position:absolute;z-index:30;transform:translate(-50%,-50%);font:700 20px/1 var(--title);color:#fff;pointer-events:none;white-space:nowrap;animation:burst .85s ease-out forwards;-webkit-text-stroke:4px #0b0d11;paint-order:stroke fill}
+.burst.p{color:#a9ccff}.burst.m{color:#ffaaa2}.burst.x{color:var(--yellow);font-size:25px}.burst.k{color:#b4f29a}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-10%) scale(.6)}18%{opacity:1;transform:translate(-50%,-75%) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
+/* choix du niveau : la bulle descend, sinon elle cache le niveau à lancer */
+.run:has(>.view.select)>.say{top:auto;bottom:calc(var(--sab) + 12px)}
+
+/* Disques et niveaux */
+.select{padding:14px 12px calc(16px + var(--sab));overflow:auto}
+.drives{display:flex;flex:none}
+.drives div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:1px solid transparent;border-radius:6px;font-size:14px;opacity:.55}
+.drives .ok{opacity:1}.drives .on{opacity:1;background:var(--paper);color:var(--ink);border-color:var(--ink);font-weight:700}
+.sunkbox{flex:none;margin:18px 0 0}.sunkbox>h3{margin-bottom:10px}
+.lvl{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);line-height:1.3}
+.lvl+.lvl{border-top-color:var(--rule);margin-top:-1px}
+.sunkbox>h3+.lvl{border-radius:8px 8px 0 0}.lvl:last-child{border-radius:0 0 8px 8px}
+.lvl .d{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lvl .d b{overflow-wrap:anywhere}.lvl .d span{font-size:14.5px}
+.lvl.done{background:#cfd6d1;color:#4b524e}.vir{color:#a01620}
+.select .mine{flex:none;margin:16px -12px 0;padding:10px 8px 4px;background:#12332f}
+.select .hint{outline:0;padding:18px 4px;text-align:center;color:#ffffffd9}
+
+/* Boutique */
+.shop .list{flex:1;min-height:0;overflow:auto;background:var(--paper);color:var(--ink)}
+.shop .mobo{padding-bottom:3px}
+.nextup{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-size:14px;line-height:1.25}.nextup b{overflow-wrap:anywhere}
+.grp h3{position:sticky;top:0;z-index:2;padding:12px 12px 6px;background:var(--paper);font-size:16px}
+.sale{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 12px;border-bottom:1px solid var(--rule)}
+.sale .d,.offer .d{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.sale .d span,.offer .d span{font-size:14.5px;color:#41454e}
+.sale em{margin-left:8px;font:400 13px/1 var(--ui);color:#6a37a0}.sale em.r2{color:#a8430c}
+.sale .btn{min-width:74px;padding-inline:8px}.sale.sold{opacity:.5}.sale .ok{min-width:74px;text-align:center}
+.sale.lock .ico{filter:grayscale(1);opacity:.6}
+.dlg .sale{padding-inline:0}.dlg .grp h3{padding-inline:0}.dlg .grp h3{top:-6px}
+.mini{width:40px;flex:none}
+.offer{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:11px;border:1px solid var(--ink);border-radius:7px;background:#fff;text-align:left}
+.offer:disabled{opacity:.5}@media (hover:hover){.offer:hover:not(:disabled){background:#eef2fb}}
+.pickgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;padding:14px;border-radius:7px;background:var(--felt)}
+.pickgrid .card{width:auto}.pickgrid .card.sel{transform:translateY(-5px);outline:3px solid var(--yellow);border-radius:6px}
+.card[data-n]::after{content:attr(data-n);position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font:700 16px/30px var(--ui);text-align:center}
+
+/* Dialogues du mode */
+.gains{margin-top:12px}
+.gain{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule);opacity:.12;transition:opacity .15s}
+.gain.in,.gain.sum{opacity:1}.gain.sum{border:0;font-weight:700}
+.row{display:flex;gap:16px;align-items:flex-start}.row>div{flex:1;min-width:0}.row>div:first-child:not(:only-child):has(svg){flex:none;width:64px}.row p{margin-top:4px}
+.tab .pts{color:var(--blue)}.tab .mul{color:var(--red)}
+.gb{margin-top:18px}.gb>h3{margin-bottom:6px}
+.fan{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.fan .card{width:calc((100% - 36px)/13);min-width:34px}.fan .out{opacity:.25}
+.prose p,.prose ol{margin:0 0 10px}.prose ol{padding-left:22px}.prose li{margin-bottom:6px}
+.deckpick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:4px}
+.deckpick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 2px;border:2px solid transparent;border-radius:7px;background:none}
+.deckpick .face{display:block;width:100%}.deckpick span{width:100%;max-width:58px}.deckpick small{font-size:12.5px;line-height:1.1;text-align:center}
+.deckpick [aria-pressed=true]{border-color:var(--blue)}.deckpick .bloque .face{filter:grayscale(1) opacity(.45)}
+.deckinfo{min-height:46px;margin-top:10px}
+.gb .opt{padding:4px 0;line-height:1.3}
+details{margin-top:12px}summary{padding:8px 0;color:var(--blue);cursor:pointer}
+.share{margin:10px 0 0;padding:10px 12px;border-radius:5px;background:#eef2fb;font:15px/1.45 var(--ui);white-space:pre-wrap}
+.barrow{display:grid;grid-template-columns:112px 1fr 44px;gap:8px;align-items:center;padding:4px 0}.barrow b{text-align:right}.barrow .prog{height:12px;border-radius:0;background:none}.barrow .prog i{background:var(--blue)}
+.price{margin:14px 0 6px;font-weight:700}.err{min-height:22px;color:var(--red)}
+
+@media (max-height:640px){.slot{height:48px}.slot span{-webkit-line-clamp:1}.panel{padding:2px 10px}.led b{font-size:20px}.face-btn{width:40px;height:40px}.cmds{padding-block:5px calc(6px + var(--sab))}.cmds .btn{min-height:46px}}
+@media (min-width:760px){.shop .slot,.select .slot{height:66px}.shop .slot span{font-size:13px}.select{padding-inline:max(24px,calc(50vw - 420px))}.select .mine{margin-inline:0;border-radius:8px}.shop .mobo{padding-inline:max(8px,calc(50vw - 420px))}}
+@media (min-width:900px),(orientation:landscape) and (max-height:520px){
+.play{flex-direction:row}
+.side{display:flex;flex-direction:column;flex:0 0 370px;min-width:0;min-height:0;background:var(--felt-2)}
+.main{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.ladder{display:block;flex:1;min-height:0;overflow:auto;padding:8px 14px}
+.ladder div{display:grid;grid-template-columns:1fr auto 46px 34px;gap:6px;align-items:center;padding:5px 6px;border-bottom:1px solid #ffffff24;font-variant-numeric:tabular-nums}
+.ladder .on{background:var(--paper);color:var(--ink);border-radius:5px}.ladder small{color:inherit}.ladder b{text-align:right}
+.main .cmds{padding-inline:max(16px,calc(50% - 330px))}
+.stage{font-size:15px;padding:6px 0}
+.shop .list{columns:2;column-gap:0;column-rule:1px solid var(--rule);padding-inline:max(0px,calc(50vw - 560px))}.shop .grp{break-inside:avoid}.shop .grp h3{position:static}
+}
+/* PC : en jeu, Trèfle parle sur la colonne de gauche, pour ne pas cacher les cartes qu'il commente */
+@media (min-width:900px) and (min-height:521px){.run:has(>.view.play)>.say{left:10px;right:auto;top:auto;bottom:14px;width:350px}}
+/* téléphone couché : deux colonnes serrées */
+@media (orientation:landscape) and (max-height:520px){
+.run .tbar{height:40px}.side{flex-basis:300px;overflow:auto}.ladder{display:none}.panel{padding:1px 10px}
+.cmds .btn{min-height:42px}.stage{padding:2px 0;font-size:12px}.felt{padding:2px 8px}.hole{padding-top:8px}.hole .card.sel{transform:translateY(-8px)}
+.lead h1{font-size:28px}
+}

@@ -1,4 +1,4 @@
-// Le matériel : carte mère, emplacements, processeur, afficheurs à diodes, cartes à jouer.
+// Le matériel : carte mère, emplacements, processeur, compteurs, cartes à jouer.
 import { HANDS, cardName } from '../core/cards.js';
 import { EXTS, RARITY, extDesc, fmtX, sellPrice } from '../core/extensions.js';
 import { FILES, VIRUSES } from '../core/items.js';
@@ -7,22 +7,17 @@ import { isBad } from '../core/score.js';
 import { backSVG, faceSVG } from './cardart.js';
 import { $, $$, h, icon, num, reduced } from './dom.js';
 import { sfx } from './sfx.js';
-import { tip } from './wm.js';
+import { tip } from './dialog.js';
 
 export const handName = id => HANDS.find(x => x.id === id).nom;
 
-export function led(value, digits = 6, label = '') {
-  const el = h('div.led', { 'aria-label': `${label} ${value}` }, h('small', label), h('div.scr', h('i', { 'aria-hidden': 'true' }), h('b')));
-  setLed(el, value, digits);
+/** Un compteur : un libellé, un grand chiffre. */
+export function led(value, label) {
+  const el = h('div.led', { 'aria-label': `${label} ${value}` }, h('small', label), h('b'));
+  setLed(el, value);
   return el;
 }
-export function setLed(el, value, digits = +el.dataset.d) {
-  el.dataset.d = digits; el.dataset.v = value;
-  let s = String(Math.floor(value));
-  if (s.length > digits) { const e = Math.floor(Math.log10(value)); s = (value / 10 ** e).toFixed(digits - 4 - String(e).length) + 'E' + e; }
-  $('b', el).textContent = s;
-  $('i', el).textContent = '8'.repeat(digits);
-}
+export function setLed(el, value) { el.dataset.v = value; $('b', el).textContent = num(value); }
 export function countLed(el, to, ms = 450) {
   const from = +el.dataset.v || 0, t0 = performance.now();
   if (reduced() || ms < 20) return setLed(el, to);
@@ -73,7 +68,7 @@ export function extTip(anchor, run, e, refresh) {
 export function lightSlot(root, i, txt, kind) {
   const s = $$('.slot', root)[i], w = $(`.wires path[data-i="${i}"]`, root);
   for (const el of [s, w]) if (el) { el.classList.remove('lit'); void el.getBoundingClientRect(); el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 420); }
-  if (s && txt) burst(root.closest('.game'), s, txt, kind);
+  if (s && txt) burst(root.closest('.run'), s, txt, kind);
 }
 
 /* ---------- Processeur : points × mult × vitesse ---------- */

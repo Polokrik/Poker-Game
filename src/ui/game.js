@@ -1,4 +1,4 @@
-// La fenêtre de jeu : elle affiche l'état `run` et rejoue les abattages. Toutes les règles sont dans src/core.
+// La partie du mode « Carte mère » : elle affiche l'état `run` et rejoue les abattages. Toutes les règles sont dans src/core.
 import { HANDS, SUIT, RANKS, cardName, contains, isFace } from '../core/cards.js';
 import { advise, needPerHand } from '../core/coach.js';
 import { EXTS, fmtX } from '../core/extensions.js';
@@ -8,15 +8,15 @@ import * as R from '../core/run.js';
 import { bestScore, speedOf } from '../core/score.js';
 import { $, $$, h, icon, num, wait } from './dom.js';
 import { burst, cardEl, countLed, cpu, handName, led, lightSlot, pcb, setCpu, setLed, virusText } from './hw.js';
-import { P, bump, pool, save, saveRun } from './profile.js';
-import { bsod, resultBox, wonBox } from './endings.js';
-import { setMood } from './music.js';
+import { P, bump, loadRun, pool, save, saveRun } from './profile.js';
+import { lostBox, resultBox, wonBox } from './endings.js';
+import { setMood, startMusic, stopMusic } from './music.js';
 import { shopView } from './shop.js';
-import { buzz, sfx } from './sfx.js';
+import { buzz, isArmed, sfx } from './sfx.js';
 import { hush, say, setFace } from './trefle.js';
-import { alertBox, closeTip, dialog, getWin, notify, openWin } from './wm.js';
+import { alertBox, closeTip, dialog, notify } from './dialog.js';
 
-let run = null, win = null, root = null, sel = [], busy = false, skip = false, shown = new Set(), actions = {};
+let run = loadRun(), root = null, sel = [], busy = false, skip = false, shown = new Set(), actions = {};
 export const current = () => run;
 export const setActions = a => { actions = a; };
 
@@ -31,16 +31,22 @@ export function levelName(r, disk, level) {
 const LEVEL_ICON = ['text-x-generic', 'folder', 'virus'];
 
 /* ---------- Ouvrir, reprendre, recommencer ---------- */
+/** La page de jeu. Renvoie de quoi la quitter proprement. */
+export function runView(app) {
+  if (!run) return void location.replace('#/special');
+  sel = []; shown = new Set(); busy = false;
+  root = h('section.run'); app.append(root);
+  const ro = new ResizeObserver(size); ro.observe(root);
+  render();
+  if (P.set.son && P.set.musique && isArmed()) startMusic();
+  return () => { ro.disconnect(); hush(); closeTip(); stopMusic(); root = null; };
+}
 export function openGame(r) {
   if (r) { run = r; sel = []; shown = new Set(); busy = false; persist(); }
   if (!run) return;
-  win = getWin('jeu');
-  if (win) { win.el.style.display = ''; win.hid = false; render(); openWin({ id: 'jeu' }); return; }
-  win = openWin({ id: 'jeu', title: 'Carte mère', ic: 'applications-games', w: 980, tall: true, cls: 'gamewin', onclose: () => { hush(); closeTip(); win = null; root = null; } });
-  win.body.classList.add('game'); root = win.body;
-  new ResizeObserver(size).observe(root);
-  render();
+  if (root) render(); else location.hash = '#/run';
 }
+const quit = () => { location.hash = '#/special'; };
 export function start({ deck = 'standard', diff = 0, seed, daily = null } = {}) {
   bump({ parties: 1 });
   openGame(R.newRun({ seed: seed || randomSeed(), deck, diff, daily, unlocked: daily ? null : pool() }));
@@ -53,13 +59,12 @@ function render() {
   const v = { select: selectView, play: playView, shop: () => shopView(run, api), result: resultView, won: resultView }[run.phase];
   if (!v) return;
   const boss = run.phase === 'play' && run.level === 2;
-  win.el.classList.toggle('virus', boss); setMood(boss ? 'virus' : 'calme');
-  win.setTitle(run.phase === 'shop' ? 'Carte mère - Boutique' : `Carte mère - ${diskName(run.disk)}\\${run.phase === 'play' ? levelName(run, run.disk, run.level) : ''}`);
-  root.replaceChildren(menubar(), v(), status());
+  root.classList.toggle('virus', boss); setMood(boss ? 'virus' : 'calme');
+  root.replaceChildren(topbar(), v());
   size();
   tutorial();
 }
-export const api = { render: () => render(), persist: () => persist(), root: () => root, win: () => win, leave };
+export const api = { render: () => render(), persist: () => persist(), root: () => root, leave };
 
 // Le tapis peut changer de largeur après coup (police chargée, fenêtre redimensionnée) : les cartes suivent.
 const feltWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => size());
@@ -74,34 +79,28 @@ function size() {
   f.style.setProperty('--hw', Math.floor(Math.min(cw, (W - (n - 1) * 4) / n)) + 'px');
 }
 
-/* ---------- Menus et barre d'état ---------- */
-function menubar() {
-  const M = [
-    ['Partie', [['Nouvelle partie…', () => actions.newGame?.()], ['Défi du jour', () => actions.daily?.()], null, ['Options…', () => actions.options?.()], ['Abandonner la partie', giveUp]]],
-    ['Affichage', [['Types de main', showHands], ['Mon jeu de cartes', showDeck], ['Catalogue des extensions', () => actions.catalog?.()], null, [`Trier par ${P.set.tri === 'valeur' ? 'couleur' : 'valeur'}`, () => { P.set.tri = P.set.tri === 'valeur' ? 'suite' : 'valeur'; save(); render(); }]]],
-    ['?', [['Demander conseil à Trèfle', coach], ['Règles du jeu', () => rules()], ['À propos', () => actions.about?.()]]]
+/* ---------- En-tête et menu ---------- */
+function topbar() {
+  const t = run.phase === 'shop' ? 'Boutique' : run.phase === 'play' ? levelName(run, run.disk, run.level) : `Disque ${diskName(run.disk)}`;
+  return h('header.tbar', h('button.btn.back', { onclick: () => { sfx('clic'); quit(); }, 'aria-label': 'Quitter la partie' }, '←'),
+    h('b.ttl', t), counts(), h('button.btn', { onclick: menu }, 'Menu'));
+}
+/** Ce qu'il reste : mains, défausses, Ko, pioche. */
+function counts() {
+  const it = run.phase === 'play' ? [['mains', run.hands], ['défausses', run.discards], ['Ko', run.ko]] : [['Ko', run.ko], ['cartes', run.deck.length]];
+  return h('span.counts', it.map(([k, n]) => h('span', h('b', String(n)), ' ', k)));
+}
+const refreshStatus = () => $('.counts', root)?.replaceWith(counts());
+async function menu() {
+  sfx('clic');
+  const items = [
+    ['Types de main', showHands], [`Mon jeu de cartes (pioche : ${run.phase === 'play' ? run.draw.length : run.deck.length})`, showDeck], ['Catalogue des extensions', actions.catalog],
+    [`Trier par ${P.set.tri === 'valeur' ? 'couleur' : 'valeur'}`, () => { P.set.tri = P.set.tri === 'valeur' ? 'suite' : 'valeur'; save(); if (!busy) render(); }],
+    ['Demander conseil à Trèfle', coach], ['Règles du mode', () => rules()], ['Options', actions.options], ['Abandonner la partie', giveUp]
   ];
-  return h('nav.menubar', M.map(([t, items]) => h('button', {
-    'aria-haspopup': 'true', onclick: e => {
-      const b = e.currentTarget, had = b.classList.contains('open');
-      closeMenus(); if (had) return;
-      sfx('clic'); b.classList.add('open');
-      const m = h('div.drop', items.map(it => (it ? h('button', { onclick: () => { closeMenus(); sfx('clic'); it[1](); } }, it[0]) : h('hr'))));
-      m.style.left = b.offsetLeft + 'px'; root.append(m);
-      setTimeout(() => document.addEventListener('pointerdown', outside, true));
-    }
-  }, t)));
+  const f = await dialog({ title: 'Menu', w: 340, buttons: [], body: h('div.menu', items.map(([t, fn], i) => h('button', { 'data-i': i }, t))), onopen: (done, el) => el.addEventListener('click', e => { const b = e.target.closest('.menu button'); if (b) { sfx('clic'); done(items[b.dataset.i][1]); } }) });
+  f?.();
 }
-const outside = e => { if (!e.target.closest('.drop,.menubar')) closeMenus(); };
-function closeMenus() { document.removeEventListener('pointerdown', outside, true); $$('.drop', root).forEach(x => x.remove()); $$('.menubar .open', root).forEach(x => x.classList.remove('open')); }
-
-function status() {
-  const it = run.phase === 'play'
-    ? [`Mains : ${run.hands}`, `Défausses : ${run.discards}`, `${run.ko} Ko`, `Pioche : ${run.draw.length}/${run.deck.length}`]
-    : [`${run.ko} Ko`, `Jeu : ${run.deck.length} cartes`, run.daily ? 'Défi du jour' : DECKS[run.deckId].nom, DIFFS[run.diff].nom];
-  return h('footer.status', it.map(t => h('span', t)));
-}
-const refreshStatus = () => { const s = $('.status', root); if (s) s.replaceWith(status()); };
 
 /* ---------- Choix du niveau ---------- */
 function selectView() {
@@ -124,8 +123,8 @@ function begin() {
   if (run.level === 2 && P.tuto.virus) virusAlert();
 }
 function virusAlert() {
-  if (!run.virusOn) return alertBox('system-lock-screen', 'Antivirus', `${VIRUSES[run.virus.id].nom} a été neutralisé. Le niveau se joue sans contrainte.`, [{ t: 'Parfait', go: true }]);
-  return dialog({ title: 'Virus détecté', ic: 'virus', parent: win.el, buttons: [{ t: 'Nettoyer', go: true }], body: h('div.row', icon('virus', 48), h('div', h('b', VIRUSES[run.virus.id].nom), h('p', virusText(run.virus) + '.'), h('p.mut', `Objectif : ${num(run.target)}`))) });
+  if (!run.virusOn) return alertBox('Antivirus', `${VIRUSES[run.virus.id].nom} a été neutralisé. Le niveau se joue sans contrainte.`, [{ t: 'Parfait', go: true }]);
+  return dialog({ title: 'Virus détecté', buttons: [{ t: 'Nettoyer', go: true }], body: h('div.row', icon('virus', 48), h('div', h('b', VIRUSES[run.virus.id].nom), h('p', virusText(run.virus) + '.'), h('p.mut', `Objectif : ${num(run.target)}`))) });
 }
 
 /* ---------- Le jeu ---------- */
@@ -133,7 +132,7 @@ const sorted = cs => cs.slice().sort((a, b) => (P.set.tri === 'valeur' ? b.r - a
 function playView() {
   const sp = speedOf(run), stage = (i, t) => h('div.stage', { class: 's' + i + (run.street === i ? ' on' : run.street > i ? ' past' : '') }, `${t} ×${fmtX(sp[i])}`);
   const v = h('div.view.play', h('div.side',
-    h('div.panel', led(run.target, 6, 'Objectif'), h('button.face-btn', { onclick: coach, 'aria-label': 'Demander conseil à Trèfle' }), led(run.score, 6, 'Score')),
+    h('div.panel', led(run.target, 'Objectif'), h('button.face-btn', { onclick: coach, 'aria-label': 'Demander conseil à Trèfle' }), led(run.score, 'Score')),
     h('div.prog', { role: 'progressbar', 'aria-label': 'Nettoyage' }, h('i', { style: { '--p': Math.min(100, run.score / run.target * 100) + '%' } })),
     h('div.mobo', pcb(run, () => { persist(); render(); }), cpu()),
     run.level === 2 ? h('button.vstrip', { onclick: virusAlert }, icon(run.virusOn ? 'virus' : 'system-lock-screen', 18), run.virusOn ? virusText(run.virus) : 'Virus neutralisé par l’antivirus') : null,
@@ -258,7 +257,7 @@ async function show() {
   sel = []; busy = false; g.classList.remove('busy');
   record(s, pairCards);
   if (!root) return;
-  if (s.status === 'continue') { render(); if (run.hands === 1) setFace($('.face-btn', root), 'inquiet'); } else if (s.status === 'cleared') { sfx('gagne'); if (s.saved) await alertBox('battery', 'Onduleur', 'L’onduleur a tenu juste assez longtemps. Il a grillé, mais vous continuez.'); render(); } else lose(s, before + s.total, target);
+  if (s.status === 'continue') { render(); if (run.hands === 1) setFace($('.face-btn', root), 'inquiet'); } else if (s.status === 'cleared') { sfx('gagne'); if (s.saved) await alertBox('Onduleur', 'L’onduleur a tenu juste assez longtemps. Il a grillé, mais vous continuez.'); render(); } else lose(s, before + s.total, target);
 }
 
 /** Statistiques et déblocages après un abattage. */
@@ -275,8 +274,8 @@ function record(s, pair) {
   announce(bump(ch));
 }
 function announce({ exts, decks }) {
-  exts.forEach(id => notify(EXTS[id].icon, 'Nouveau matériel détecté', `${EXTS[id].nom} peut maintenant apparaître en boutique.`));
-  decks.forEach(id => notify('applications-games', 'Nouveau jeu de cartes', `${DECKS[id].nom} est disponible pour vos prochaines parties.`));
+  exts.forEach(id => notify('Extension débloquée', `${EXTS[id].nom} peut maintenant apparaître en boutique.`, EXTS[id].icon));
+  decks.forEach(id => notify('Nouveau jeu de cartes', `${DECKS[id].nom} est disponible pour vos prochaines parties.`));
 }
 
 /* ---------- Fins de niveau et de partie ---------- */
@@ -287,11 +286,11 @@ function resultView() {
   queueMicrotask(async () => {
     if (run.phase === 'won') {
       const r = run; if (!r.counted) { r.counted = true; bump({ victoires: 1 }); finishDaily(true); persist(); }
-      const c = await wonBox(r, win);
-      if (c === 'sansfin') { R.goEndless(run); persist(); render(); } else { run = null; persist(); win?.close(); if (c === 'nouvelle') actions.newGame?.(); }
+      const c = await wonBox(r);
+      if (c === 'sansfin') { R.goEndless(run); persist(); render(); } else { run = null; persist(); quit(); if (c === 'nouvelle') actions.newGame?.(); }
       return;
     }
-    if (await resultBox(run, win)) leaveResult();
+    if (await resultBox(run)) leaveResult();
   });
   return v;
 }
@@ -302,18 +301,18 @@ async function lose(s, score, target) {
   const r = run; finishDaily(false);
   persist();
   setMood('calme'); sfx('perdu'); buzz([120, 60, 240]);
-  const c = await bsod(r, score, target);
-  run = null; win?.close();
-  actions.afterLoss?.(r);
-  if (c === 'encore') r.daily ? null : start({ deck: r.deckId, diff: r.diff });
+  const c = await lostBox(r, score, target);
+  run = null;
+  if (c === 'encore') return start({ deck: r.deckId, diff: r.diff });
+  quit(); actions.afterLoss?.(r);
 }
 function finishDaily(won) {
   if (!run.daily) return;
   P.daily[run.daily] = { disk: run.disk, level: run.level, won, best: run.stats.best, type: run.stats.bestType, hands: run.stats.hands }; save();
 }
 async function giveUp() {
-  if (!await alertBox('dialog-warning', 'Abandonner', 'La partie en cours sera perdue. Vos déblocages et statistiques restent.', [{ t: 'Continuer la partie', v: false }, { t: 'Abandonner', v: true }])) return;
-  finishDaily(false); run = null; persist(); win?.close();
+  if (!await alertBox('Abandonner', 'La partie en cours sera perdue. Vos déblocages et statistiques restent.', [{ t: 'Continuer la partie', v: false }, { t: 'Abandonner', v: true }])) return;
+  finishDaily(false); run = null; persist(); quit();
 }
 
 /* ---------- Trèfle : conseil et tutoriel ---------- */
@@ -349,16 +348,16 @@ async function tutorial() {
 /* ---------- Fenêtres d'information ---------- */
 function showHands() {
   const rows = HANDS.filter(x => !x.secret || run.played[x.id]).slice().reverse().map(x => { const l = handLevel(run, x.id); return h('tr', h('td', x.nom), h('td', `niv. ${l.lvl}`), h('td', h('b.pts', num(l.pts)), ' × ', h('b.mul', num(l.mult))), h('td', run.played[x.id] || 0)); });
-  dialog({ title: 'Types de main', ic: 'x-office-spreadsheet', w: 440, parent: win.el, body: h('table.tab', h('thead', h('tr', ['Main', 'Niveau', 'Points × mult', 'Jouée'].map(t => h('th', t)))), h('tbody', rows)) });
+  dialog({ title: 'Types de main', w: 440, body: h('table.tab', h('thead', h('tr', ['Main', 'Niveau', 'Points × mult', 'Jouée'].map(t => h('th', t)))), h('tbody', rows)) });
 }
 function showDeck() {
   const inDraw = new Set(run.phase === 'play' ? run.draw.concat(run.hidden || []) : run.deck.map(c => c.id));
   const by = Object.keys(SUIT).map(s => h('div.fan', run.deck.filter(c => c.s === s).sort((a, b) => b.r - a.r).map(c => { const e = cardEl(c, { tag: 'div' }); if (!inDraw.has(c.id)) e.classList.add('out'); return e; })));
-  dialog({ title: `Mon jeu - ${run.deck.length} cartes`, ic: 'folder-open', w: 520, parent: win.el, body: h('div', run.phase === 'play' ? h('p.mut', 'Les cartes grisées ne sont plus dans la pioche.') : null, by) });
+  dialog({ title: `Mon jeu - ${run.deck.length} cartes`, w: 520, body: h('div', run.phase === 'play' ? h('p.mut', 'Les cartes grisées ne sont plus dans la pioche.') : null, by) });
 }
-export function rules(parent = win?.el) {
+export function rules() {
   const li = t => h('li', t);
-  return dialog({ title: 'Règles du jeu', ic: 'help-browser', w: 480, parent, body: h('div.prose',
+  return dialog({ title: 'Règles du jeu', w: 480, body: h('div.prose',
     h('p', 'Chaque niveau a un objectif de points et un nombre de mains limité.'),
     h('ol', li('Choisissez exactement deux de vos cartes. Elles se combinent avec le board, comme au Texas Hold’em.'), li('Abattez au flop pour compter ×2, ou retournez la turn (×1,5) puis la river (×1) pour viser mieux.'), li('Score = (points de la main + valeur des cartes qui comptent) × mult × vitesse.'), li('Une défausse remplace jusqu’à cinq cartes. Vous en avez trois par niveau.')),
     h('p', 'Valeur des cartes : de 2 à 10 leur chiffre, les têtes 10, l’as 11. Le jeu retient toujours la combinaison qui rapporte le plus.'),
@@ -367,7 +366,7 @@ export function rules(parent = win?.el) {
 }
 
 document.addEventListener('keydown', e => {
-  if (!run || run.phase !== 'play' || !root || busy || document.querySelector('.veil,.bsod') || win?.hid || e.ctrlKey || e.metaKey) return;
+  if (!run || run.phase !== 'play' || !root || busy || document.querySelector('.veil') || e.ctrlKey || e.metaKey) return;
   const n = +e.key;
   if (n >= 1 && n <= 9) { const c = $$('.hole .card', root)[n - 1]; if (c) pick(+c.dataset.id); } else if (e.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') show(); else if (e.key.toLowerCase() === 'd') toss(); else if (e.key.toLowerCase() === 't') next(); else if (e.key.toLowerCase() === 'c') coach();
 });

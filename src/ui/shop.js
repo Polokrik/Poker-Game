@@ -7,7 +7,7 @@ import { trefle } from './art.js';
 import { $, $$, h, icon, num } from './dom.js';
 import { cardEl, handName, led, pcb } from './hw.js';
 import { buzz, sfx } from './sfx.js';
-import { dialog } from './wm.js';
+import { dialog } from './dialog.js';
 import { coach } from './game.js';
 
 const bonus = id => { const x = HANDS.find(a => a.id === id); return `+${x.lp} points, +${x.lm} mult`; };
@@ -31,7 +31,7 @@ export function shopView(run, api) {
   const cost = s.rerolls > 0 ? 0 : s.cost, hw = run.hwOffer, pk = s.pack, P = PACKS[pk.id];
   const next = LEVELS[run.level], tgt = R.targetFor(run);
   const v = h('div.view.shop',
-    h('div.panel', led(run.ko, 3, 'Ko'), h('button.face-btn', { html: trefle('content'), onclick: coach, 'aria-label': 'Demander conseil à Trèfle' }),
+    h('div.panel', led(run.ko, 'Ko'), h('button.face-btn', { html: trefle('content'), onclick: coach, 'aria-label': 'Demander conseil à Trèfle' }),
       h('div.nextup', h('small', 'Prochain niveau'), h('b', run.level === 2 ? VIRUSES[run.virus.id].nom : next.nom), h('span', `Objectif ${num(tgt)}`))),
     h('div.mobo', pcb(run, redo)),
     h('div.list',
@@ -42,7 +42,7 @@ export function shopView(run, api) {
     h('div.cmds.two', h('button.btn', { disabled: run.ko < cost, onclick: () => { if (R.reroll(run)) { sfx('carte'); redo(); } } }, 'Actualiser', h('small', cost ? `${cost} Ko` : 'gratuit')),
       h('button.btn.go', { onclick: api.leave }, 'Niveau suivant', h('small', `objectif ${num(tgt)}`))));
   // reprise d'une sauvegarde faite au milieu d'un choix
-  queueMicrotask(async () => { if ($('.veil', api.win()?.el)) return; if (run.choose) { await chooseCards(run, api); redo(); } else if (run.offer) { await openPack(run, api); redo(); } });
+  queueMicrotask(async () => { if (!api.root() || $('.veil')) return; if (run.choose) { await chooseCards(run, api); redo(); } else if (run.offer) { await openPack(run, api); redo(); } });
   return v;
 }
 
@@ -55,13 +55,13 @@ function chooseCards(run, api) {
   const u = UTILS[run.choose.util], picked = [];
   const cards = run.choose.cards.map(id => run.deck.find(c => c.id === id)).filter(Boolean);
   return dialog({
-    title: u.nom, ic: u.icon, w: 420, parent: api.win().el, closable: false,
+    title: u.nom, w: 420, closable: false,
     body: h('div', h('p', u.desc + '.'), h('div.pickgrid', cards.map(c => cardEl(c, { onclick: e => {
       const el = e.currentTarget, i = picked.indexOf(c.id);
       if (i >= 0) { picked.splice(i, 1); sfx('poser'); } else if (picked.length < u.n) { picked.push(c.id); sfx('choisir'); } else return sfx('erreur');
       const g = el.parentNode;
       $$('.card', g).forEach(x => { const k = picked.indexOf(+x.dataset.id); x.classList.toggle('sel', k >= 0); u.exact && k >= 0 ? (x.dataset.n = k + 1) : delete x.dataset.n; });
-      const b = $('.foot .go', el.closest('.win')); b.disabled = u.exact ? picked.length !== u.n : !picked.length;
+      const b = $('footer .go', el.closest('.dlg')); b.disabled = u.exact ? picked.length !== u.n : !picked.length;
     } })))),
     buttons: [{ t: 'Ne rien faire', keep: true, fn: done => { R.applyUtil(run, []); done(); } }, { t: 'Appliquer', go: true, off: true, keep: true, fn: done => { if (R.applyUtil(run, picked)) { sfx('fois', 6); done(); } else sfx('erreur'); } }]
   });
@@ -72,7 +72,7 @@ async function openPack(run, api) {
   const P = PACKS[run.offer.pack], items = run.offer.choix;
   let res = null;
   await dialog({
-    title: `Extraction de ${P.nom}`, ic: 'package-x-generic', w: 420, parent: api.win().el, closable: false,
+    title: `Extraction de ${P.nom}`, w: 420, closable: false,
     onopen: done => { api._done = done; },
     body: h('div', h('p.mut', 'Choisissez un élément. Les autres seront supprimés.'), items.map((o, i) => {
       const d = describe(run, o), full = o.kind === 'ext' && run.exts.length >= run.slots;

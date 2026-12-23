@@ -1,11 +1,11 @@
 // La cascade de cartes rebondissantes, laissant leur traînée comme il se doit.
 import { faceSVG } from './cardart.js';
-import { $, h, reduced } from './dom.js';
+import { h, reduced } from './dom.js';
 
 export function cascade() {
-  const cv = h('canvas.cascade'), desk = $('#pc');
-  desk.append(cv);
-  const k = Math.min(devicePixelRatio || 1, 2), W = cv.width = desk.clientWidth * k, H = cv.height = desk.clientHeight * k, g = cv.getContext('2d');
+  const cv = h('canvas.cascade'), W0 = innerWidth, H0 = innerHeight;
+  document.body.append(cv);
+  const k = Math.min(devicePixelRatio || 1, 2), W = cv.width = W0 * k, H = cv.height = H0 * k, g = cv.getContext('2d');
   const w = Math.min(71, W / k / 6) * k, ht = w * 100 / 71;
   const imgs = []; for (let r = 12; r >= 0; r--) for (const s of ['s', 'h', 'c', 'd']) { const i = new Image(); i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(faceSVG({ r, s }).replace('<svg', `<svg font-family="Verdana,sans-serif" xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(ht)}"`)); imgs.push(i); }
   let live = true, n = 0, cur = null, last = 0;

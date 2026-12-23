@@ -18,12 +18,14 @@ export function h(tag, props, ...kids) {
   for (const c of kids.flat(3)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
   return el;
 }
+/** Remplace le contenu, en ignorant les enfants vides. */
+export const fill = (el, ...kids) => { el.replaceChildren(...kids.flat(3).filter(k => k != null && k !== false)); return el; };
 export const icon = (name, size = 32) => h('img.ico', { src: `assets/icons/${name}.webp`, width: size, height: size, alt: '', draggable: 'false' });
 
 const FR = new Intl.NumberFormat('fr-FR');
 export function num(n) {
   n = Math.floor(n);
-  if (n < 1e7) return FR.format(n).replace(/\s/g, ' ');
+  if (n < 1e7) return FR.format(n).replace(/\s/g, '\u00a0');
   const u = [[1e15, 'P'], [1e12, 'T'], [1e9, 'G'], [1e6, 'M']].find(([k]) => n >= k);
   return u ? (n / u[0]).toFixed(n / u[0] < 100 ? 1 : 0).replace('.', ',') + ' ' + u[1] : FR.format(n);
 }

@@ -15,29 +15,29 @@ const rnd = { int: () => 0, chance: () => false, note() {}, copy() {} };
 const mk = (o = {}) => R.newRun({ seed: 'TEST', ...o });
 
 test('combinaisons reconnues', () => {
-  assert(types('As Rs Ds Vs 10s 2d 3c').includes('royale'));
+  assert(types('As Ks Qs Js 10s 2d 3c').includes('royale'));
   assert(types('9h 8h 7h 6h 5h Ad Ac').includes('qflush'));
-  assert(types('As 2d 3c 4h 5s Rd 9c').includes('quinte'), 'as bas');
-  assert(!types('Ds Rd Ac 2h 3s 8d 9c').includes('quinte'), 'pas de quinte qui boucle');
+  assert(types('As 2d 3c 4h 5s Kd 9c').includes('quinte'), 'as bas');
+  assert(!types('Qs Kd Ac 2h 3s 8d 9c').includes('quinte'), 'pas de quinte qui boucle');
   assert(types('9s 9h 9d 4c 4d 3c 4h').includes('full'), 'deux brelans font un full');
   assert(types('9s 9h 9d 9c 4d').includes('carre'));
-  assert(types('2s 7s 9s Vs Rs').includes('couleur'));
-  assert.deepEqual(types('2s 7h 9d Vc Rs'), ['haute']);
+  assert(types('2s 7s 9s Js Ks').includes('couleur'));
+  assert.deepEqual(types('2s 7h 9d Jc Ks'), ['haute']);
 });
 test('deux paires : garde les deux plus hautes parmi trois', () => {
-  const d = candidates(H('9s 9h Rd Rc 4d 4c 2s')).find(c => c.type === 'double');
-  assert.deepEqual([...new Set(d.cards.map(c => RANKS[c.r]))].sort(), ['9', 'R']);
+  const d = candidates(H('9s 9h Kd Kc 4d 4c 2s')).find(c => c.type === 'double');
+  assert.deepEqual([...new Set(d.cards.map(c => RANKS[c.r]))].sort(), ['9', 'K']);
 });
 test('règles assouplies par les extensions', () => {
-  assert(types('2s 3h 4d 5c Rs', { four: true }).includes('quinte'));
-  assert(types('2s 7s 9s Vs Rh', { four: true }).includes('couleur'));
-  assert(types('2h 7d 9h Vd Rh', { merge: true }).includes('couleur'));
-  const gif = H('2h 7h 9h Vh Rs'); gif[4].x = 'gif';
+  assert(types('2s 3h 4d 5c Ks', { four: true }).includes('quinte'));
+  assert(types('2s 7s 9s Js Kh', { four: true }).includes('couleur'));
+  assert(types('2h 7d 9h Jd Kh', { merge: true }).includes('couleur'));
+  const gif = H('2h 7h 9h Jh Ks'); gif[4].x = 'gif';
   assert(candidates(gif).some(c => c.type === 'couleur'));
 });
 test('calcul d’un abattage à la main', () => {
   const run = mk(); run.phase = 'play';
-  const [a, b, ...bd] = H('Rs Rh 2d 7c 9s');
+  const [a, b, ...bd] = H('Ks Kh 2d 7c 9s');
   const s = bestScore(run, [a, b], bd, 0);
   // paire : (10 + 10 + 10) × 2 × vitesse 2
   assert.equal(s.type, 'paire'); assert.equal(s.total, 120);
@@ -48,7 +48,7 @@ test('calcul d’un abattage à la main', () => {
 });
 test('l’ordre des extensions compte (+ avant ×)', () => {
   const run = mk(); run.phase = 'play';
-  const [a, b, ...bd] = H('Rs Rh 2d 7c 9s');
+  const [a, b, ...bd] = H('Ks Kh 2d 7c 9s');
   R.addExt(run, 'souris'); R.addExt(run, 'jumeaux');
   const plusPuisFois = bestScore(run, [a, b], bd, 2).total;
   R.moveExt(run, run.exts[0].uid, 1);
@@ -57,7 +57,7 @@ test('l’ordre des extensions compte (+ avant ×)', () => {
 });
 test('raccourci copie sa gauche, kit multimédia recompte', () => {
   const run = mk(); run.phase = 'play';
-  const [a, b, ...bd] = H('Rs Rh 2d 7c 9s');
+  const [a, b, ...bd] = H('Ks Kh 2d 7c 9s');
   R.addExt(run, 'raccourci');
   assert.equal(bestScore(run, [a, b], bd, 2).total, 60, 'rien à gauche : sans effet');
   run.exts = []; R.addExt(run, 'souris'); R.addExt(run, 'raccourci');
@@ -86,7 +86,7 @@ test('virus : chacun fait ce qu’il annonce', () => {
   r = boss('latence'); R.startLevel(r); assert.deepEqual(speedOf(r), [1, 1, 1]);
   r = boss('cache'); R.startLevel(r); assert.equal(r.hidden, r.board[2]);
   r = boss('monochrome'); R.startLevel(r);
-  const [a, b, ...bd] = H('Rh Rd 2s 7c 9s');
+  const [a, b, ...bd] = H('Kh Kd 2s 7c 9s');
   assert.equal(bestScore(r, [a, b], bd, 2).total, (10 + 10) * 2, 'le roi de cœur ne rapporte rien');
   r = boss('doublon'); R.startLevel(r); r.usedTypes = ['paire'];
   assert.notEqual(bestScore(r, [a, b], bd, 2).type, 'paire', 'le jeu bascule sur une autre lecture');

@@ -26,12 +26,12 @@ export const EXTS = {
   corbeille: { nom: 'Corbeille', icon: 'user-trash-full', rar: 0, prix: 5, desc: e => `+2 mult par carte défaussée pendant ce niveau`, hand: x => (x.run.tossed ? { mult: 2 * x.run.tossed } : null) },
   blocnotes: { nom: 'Bloc-notes', icon: 'accessories-text-editor', rar: 0, prix: 5, desc: () => '+4 mult par défausse restante', hand: x => (x.run.discards ? { mult: 4 * x.run.discards } : null) },
   disquette: { nom: 'Disquette', icon: 'media-floppy', rar: 0, prix: 4, desc: () => 'Les 2, 3, 4 et 5 qui comptent : +10 points et +2 mult', card: c => (c.r <= 3 ? { pts: 10, mult: 2 } : null) },
-  imprimante:{ nom: 'Imprimante', icon: 'printer', rar: 1, prix: 6, desc: () => '+1 Ko par tête (V, D, R) qui compte', card: c => (isFace(c) ? { ko: 1 } : null) },
+  imprimante:{ nom: 'Imprimante', icon: 'printer', rar: 1, prix: 6, desc: () => '+1 Ko par tête (J, Q, K) qui compte', card: c => (isFace(c) ? { ko: 1 } : null) },
   cdrom:     { nom: 'Lecteur CD', icon: 'media-optical', rar: 0, prix: 4, desc: () => 'Les as qui comptent : +20 points et +4 mult', card: c => (c.r === 12 ? { pts: 20, mult: 4 } : null) },
   veille:    { nom: 'Écran de veille', icon: 'preferences-desktop-screensaver', rar: 0, prix: 5, desc: () => '+3 Ko à la fin de chaque niveau', end: () => 3 },
   meteo:     { nom: 'Météo', icon: 'weather-storm', rar: 0, prix: 4, desc: () => 'Entre +0 et +24 mult, au hasard', hand: x => ({ mult: x.exp ? 12 : x.int(25) }) },
   calendrier:{ nom: 'Calendrier', icon: 'office-calendar', rar: 0, prix: 5, desc: e => '+15 points par disque atteint', hand: x => ({ pts: 15 * (x.run.disk + 1) }) },
-  webcam:    { nom: 'Webcam', icon: 'camera-photo', rar: 0, prix: 4, desc: () => '+30 points par tête (V, D, R) qui compte', card: c => (isFace(c) ? { pts: 30 } : null) },
+  webcam:    { nom: 'Webcam', icon: 'camera-photo', rar: 0, prix: 4, desc: () => '+30 points par tête (J, Q, K) qui compte', card: c => (isFace(c) ? { pts: 30 } : null) },
   pairimpair:{ nom: 'Carte pair-à-pair', icon: 'folder-remote', rar: 0, prix: 4, desc: () => 'Les cartes paires (2 à 10) qui comptent : +3 mult', card: c => (c.r <= 8 && c.r % 2 === 0 ? { mult: 3 } : null) },
 
   manette:   { nom: 'Manette', icon: 'input-gaming', rar: 1, prix: 7, desc: () => '×3 si la main contient une quinte', hand: x => (contains(x.type, 'quinte') ? { x: 3 } : null) },
@@ -47,7 +47,7 @@ export const EXTS = {
   archive:   { nom: 'Archiveur', icon: 'package-x-generic', rar: 1, prix: 6, desc: () => 'Les cartes avec une extension de fichier (.ZIP, .EXE…) comptent une fois de plus', again: c => (c.x ? 1 : 0) },
   horloge:   { nom: 'Horloge interne', icon: 'appointment-new', rar: 1, prix: 6, desc: e => `Gagne +1 mult à chaque main abattue (actuel : +${e.n || 0})`, hand: (x, e) => (e.n ? { mult: e.n } : null), after: (x, e) => { e.n = (e.n || 0) + 1; } },
   defrag:    { nom: 'Défragmenteur', icon: 'drive-harddisk', rar: 1, prix: 6, desc: e => `Gagne +12 points par paire qui compte (actuel : +${e.n || 0})`, hand: (x, e) => (e.n ? { pts: e.n } : null), after: (x, e) => { if (contains(x.type, 'paire')) e.n = (e.n || 0) + 12; }, unlock: { stat: 'paires', n: 40, txt: 'Abattre 40 mains contenant une paire' } },
-  onduleur:  { nom: 'Onduleur', icon: 'battery', rar: 1, prix: 5, desc: () => 'Vous sauve une fois si vous avez au moins la moitié de l’objectif, puis grille', unlock: { stat: 'bsod', n: 3, txt: 'Subir 3 écrans bleus' } },
+  onduleur:  { nom: 'Onduleur', icon: 'battery', rar: 1, prix: 5, desc: () => 'Vous sauve une fois si vous avez au moins la moitié de l’objectif, puis grille', unlock: { stat: 'bsod', n: 3, txt: 'Perdre 3 parties' } },
   forum:     { nom: 'Forum', icon: 'internet-group-chat', rar: 1, prix: 6, desc: () => 'Chaque tête parmi vos deux cartes : ×1,5', hand: x => { const n = x.pair.filter(isFace).length; return n ? { x: 1.5 ** n } : null; } },
   mediaplayer:{ nom: 'Lecteur multimédia', icon: 'multimedia-player', rar: 1, prix: 6, desc: () => 'La première carte qui compte est comptée deux fois de plus', again: (c, x) => (c === x.scoring[0] ? 2 : 0) },
 

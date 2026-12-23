@@ -1,5 +1,5 @@
 // Cartes et combinaisons. r : 0 (deux) à 12 (as). s : pique, cœur, carreau, trèfle.
-export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R', 'A'];
+export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 export const RANK_NAMES = ['Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Valet', 'Dame', 'Roi', 'As'];
 export const SUITS = ['s', 'h', 'd', 'c'];
 export const SUIT = {

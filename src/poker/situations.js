@@ -1,0 +1,30 @@
+// Situations types, de la plus courante à la plus rare.
+export const TIERS = ['Courant', 'Assez fréquent', 'Rare', 'Très rare', 'Légendaire'];
+export const SITUATIONS = [
+{ tier: 0, t: 'La course : paire contre deux overcards', hero: '7h 7d', vil: 'As Kd', board: '', freq: 'Une paire de poche est servie 1 main sur 17 (5,9 %).',
+  lesson: 'C’est le « coin flip » le plus connu. La paire est légèrement favorite, mais très loin d’un gain assuré. Conséquence pratique : avec peu de jetons, accepter cette course est souvent correct ; avec beaucoup, on évite de mettre sa soirée en jeu pour 55 %.' },
+{ tier: 0, t: 'Domination : AK contre AQ', hero: 'As Kd', vil: 'Ah Qc', board: '', freq: 'AK (toutes versions) est servi 1 main sur 83 ; AQ aussi. Les mains dominées par un As sont l’une des fuites les plus coûteuses.',
+  lesson: 'Les deux joueurs partagent l’As : AK gagne presque tout le temps, et AQ ne s’en sort guère qu’en touchant une Dame sans qu’un Roi tombe. Les mains « presque bonnes » (A9, KJ, QT…) perdent le plus de jetons : elles ne gagnent que petit mais perdent gros.' },
+{ tier: 0, t: 'Même paire, meilleur kicker', hero: 'As Kd', vil: 'Ah Tc', board: 'Ad 7c 2h', freq: 'Arrive tout le temps avec les As : la situation la plus classique de « top paire ».',
+  lesson: 'Les deux ont une paire d’As, le kicker décide. Hero est très favori, et l’autre joueur, qui paie en croyant être devant, n’a au mieux que 3 outs.' },
+{ tier: 1, t: 'Tirage couleur contre top paire', hero: 'Qh Jh', vil: 'Ac 9d', board: '9h 5h 2c', freq: 'Toucher exactement 2 cartes de votre couleur au flop avec une main assortie : 1 fois sur 9 (10,9 %).',
+  lesson: 'Un tirage couleur avec des overcards est presque un coin flip contre une paire : c’est ce qui rend le semi-bluff si puissant. Vous gagnez de deux façons : l’adversaire se couche, ou vous touchez.' },
+{ tier: 1, t: 'Tirage quinte ouvert contre sur-paire', hero: '8s 7d', vil: 'Qs Qd', board: '9d 6c 2h', freq: 'Un tirage ouvert fait 8 outs. On y touche environ 1 flop sur 8 avec une main connectée.',
+  lesson: 'Même contre une grosse paire, un tirage ouvert à deux cartes à venir n’est pas loin de 1 chance sur 3. Combiné avec les enchères futures (cotes implicites), il justifie souvent de payer.' },
+{ tier: 2, t: 'Brelan contre sur-paire', hero: '7h 7d', vil: 'As Ad', board: '7c Ks 2d', freq: 'Toucher un brelan avec une paire de poche au flop : 1 fois sur 8,5 (11,8 %).',
+  lesson: 'C’est tout l’intérêt du « set mining » : payer cher avec une petite paire pour toucher un brelan 1 fois sur 8 et prendre le tapis adverse. Il faut donc des adversaires qui paient gros derrière (cotes implicites).' },
+{ tier: 2, t: 'La deuxième meilleure couleur', hero: 'Kh Qh', vil: 'Ah Th', board: '2h 7h Jh 4c', freq: 'Toucher une couleur avec une main assortie : 1 fois sur 119 au flop (0,84 %).',
+  lesson: 'Le coup qui ruine le plus de joueurs : une couleur à Roi perd contre la couleur à As, et l’on ne le voit pas venir. Dès que le board offre une couleur, la hauteur de votre carte compte autant que la couleur.' },
+{ tier: 2, t: 'Brelan contre brelan', hero: '5h 5d', vil: '9h 9d', board: '9c 5s 2d', freq: 'Deux brelans au même flop : de l’ordre de 1 fois sur plusieurs milliers pour deux joueurs donnés.',
+  lesson: 'Le « set over set » est le cooler type : on ne peut rien faire de mieux que payer avec la meilleure main possible… et perdre. Un bon joueur sait que c’est le prix du jeu, pas une erreur.' },
+{ tier: 3, t: 'AA contre KK avant le flop', hero: 'As Ah', vil: 'Ks Kh', board: '', freq: 'Deux joueurs donnés reçoivent AA et KK à la même main : environ 1 fois sur 22 500.',
+  lesson: 'La meilleure main de départ gagne ici plus de 4 fois sur 5. Quand elle perd, c’est un bad beat, pas une mauvaise décision : l’équité était excellente. C’est le principe « process over results » du chapitre 6.' },
+{ tier: 3, t: 'Drawing dead : plus aucune carte pour vous', hero: 'As Qs', vil: 'Kc 7s', board: 'Ks Kd 7c 7d', freq: 'Un full contre deux paires sur un board pairé : rare, mais ça arrive à tous les niveaux.',
+  lesson: 'Quand l’équité est de 0 %, aucune mise adverse ne justifie un call. Savoir reconnaître « je ne peux plus gagner », c’est économiser ses jetons sur les boards pairés.' },
+{ tier: 3, t: 'Quand le board joue : pot partagé', hero: '2d 3d', vil: '4c 5c', board: 'As Ks Qs Js Ts', freq: 'Une quinte flush royale sur le board : 1 chance sur 30 940 par main de 7 cartes.',
+  lesson: 'Quand le board offre la meilleure main possible, tous ceux qui sont encore là se partagent le pot. Ça arrive aussi avec des « board plays » moins extrêmes (une quinte au milieu, par exemple).' },
+{ tier: 4, t: 'Le jackpot : quinte flush contre carré', hero: '9s 8s', vil: '5h 5c', board: '7s 6s 5s 5d', freq: 'Une quinte flush (royale incluse) : 1 chance sur 3 217 de 7 cartes. Les casinos paient des « bad beat jackpots » pour un carré battu.',
+  lesson: 'Les deux joueurs ont une main de rêve, et seul un des deux la gagne. Ces mains sont la raison pour laquelle on ne parle jamais de « main imbattable » tant qu’on n’a pas vu les cartes adverses.' },
+{ tier: 4, t: 'Royale contre quinte flush', hero: 'Ah Kh', vil: '9h 8h', board: 'Qh Jh Th 2c', freq: 'Une quinte flush royale : 1 chance sur 30 940 de 7 cartes, soit 0,0032 %.',
+  lesson: 'La main absolue, battue seulement par elle-même. Si vous la tenez, la question n’est plus « gagner » mais « comment se faire payer » : jouer lentement pour extraire le maximum.' }
+];
