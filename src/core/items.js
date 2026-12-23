@@ -61,8 +61,8 @@ for (const [id, d] of Object.entries(DECKS)) d.id = id;
 
 export const DIFFS = [
   { nom: 'Normal', desc: 'La partie d’origine.', k: 1, g: 1 },
-  { nom: 'Expert', desc: 'Les objectifs grimpent plus vite.', k: 1.1, g: 1.04, full: true },
-  { nom: 'Surchauffe', desc: 'Expert, avec une défausse de moins.', k: 1.15, g: 1.06, full: true, setup: r => { r.base.discards--; } }
+  { nom: 'Expert', desc: 'Les objectifs grimpent plus vite.', k: 1.15, g: 1.07, full: true },
+  { nom: 'Surchauffe', desc: 'Expert, avec une défausse de moins.', k: 1.15, g: 1.07, full: true, setup: r => { r.base.discards--; } }
 ];
 
 export const DISKS = ['C:', 'D:', 'E:', 'F:', 'G:', 'H:', 'I:', 'J:'];

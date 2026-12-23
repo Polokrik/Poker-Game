@@ -1,0 +1,26 @@
+{
+  "name": "carte-mere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Roguelike de poker Hold'em sur un PC de 2001",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "test": "node --test tests/core.test.mjs && node academie/tests/run.cjs",
+    "test:ui": "node tests/ui.cjs",
+    "simulate": "node scripts/simulate.mjs",
+    "build": "node scripts/build.mjs",
+    "app": "node scripts/build.mjs app && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/share": "^8.0.4",
+    "cordova-plugin-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}

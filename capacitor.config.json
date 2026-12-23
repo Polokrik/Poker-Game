@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.polokrik.cartemere",
+  "appName": "Carte mère",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  }
+}

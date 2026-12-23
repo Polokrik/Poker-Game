@@ -1,10 +1,13 @@
-// Cache hors-ligne : le site est statique, tout est mis en cache à l'installation.
-const CACHE = 'holdem-v1';
-const FILES = ['./', 'index.html', 'style.css', 'content.js', 'engine.js', 'game.js', 'bots.js', 'ranges.js', 'play.js', 'train.js', 'situations.js', 'app.js', 'manifest.json', 'icon.svg'];
+// Jeu hors ligne. La version et la liste des fichiers sont écrites par scripts/build.mjs.
+const CACHE = 'carte-mere-__VERSION__';
+const FILES = ['./'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  // réseau d'abord (pour recevoir les mises à jour), cache en secours hors-ligne
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  // images et polices : cache d'abord. Le reste : réseau d'abord, pour recevoir les mises à jour.
+  const cached = () => caches.match(e.request, { ignoreSearch: true });
+  const net = () => fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; });
+  e.respondWith(u.pathname.includes('/assets/') ? cached().then(r => r || net()) : net().catch(cached));
 });

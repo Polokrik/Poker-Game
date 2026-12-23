@@ -6,7 +6,7 @@ import { int, next, pick, pickWeighted, shuffle } from './rng.js';
 import { realScore, speedOf } from './score.js';
 
 // Objectif du niveau « Fichier » de chaque disque ; au-delà du 8e, croissance continue (mode sans fin).
-const TARGETS = [300, 750, 1800, 4000, 8500, 17000, 32000, 58000];
+const TARGETS = [300, 700, 1600, 3500, 7200, 14500, 27000, 48000];
 export function targetFor(run, disk = run.disk, level = run.level) {
   const d = DIFFS[run.diff];
   let b = disk < 8 ? TARGETS[disk] : TARGETS[7] * 1.9 ** (disk - 7) * 1.12 ** ((disk - 7) ** 2);
@@ -95,6 +95,7 @@ export const drawCards = run => run.draw.map(id => card(run, id)).filter(Boolean
 
 export function startLevel(run) {
   run.phase = 'play';
+  run.tips = run.disk === 0 ? 99 : 1; // conseils de Trèfle : illimités sur C:, un par niveau ensuite
   run.score = 0; run.tossed = 0; run.usedTypes = []; run.street = 0;
   run.target = targetFor(run);
   run.hands = run.base.hands;

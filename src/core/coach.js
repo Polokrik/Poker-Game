@@ -1,13 +1,13 @@
 // Le conseil : abattre maintenant ou attendre ? Calcul exact sur les cartes qui restent dans le jeu.
-import { allPairs, bestPair, bestScore, speedOf } from './score.js';
-import { boardCards, drawCards, holeCards } from './run.js';
-import { candidates } from './cards.js';
 import { HAND_INDEX } from './cards.js';
+import { boardCards, drawCards, holeCards } from './run.js';
+import { bestPair, bestScore } from './score.js';
 
 /** Espérance de la main si on retourne une carte de plus puis qu'on abat, contre abattre tout de suite. */
 export function advise(run, pairIds = null) {
-  const hole = holeCards(run), board = boardCards(run), unseen = drawCards(run);
-  if (run.hidden) unseen.push(board.find(c => c.id === run.hidden));
+  // la carte cachée par le virus reste inconnue du conseiller aussi : elle rejoint les cartes à venir
+  const hole = holeCards(run), all = boardCards(run), board = all.filter(c => c.id !== run.hidden);
+  const unseen = drawCards(run).concat(all.filter(c => c.id === run.hidden));
   const chosen = pairIds && pairIds.length === 2 ? hole.filter(c => pairIds.includes(c.id)) : null;
   const best = (b, st) => (chosen ? bestScore(run, chosen, b, st) : bestPair(run, hole, b, st));
   const now = best(board, run.street);
@@ -25,6 +25,5 @@ export function advise(run, pairIds = null) {
   return out;
 }
 
-/** Probabilité (approchée) du score nécessaire : utile au simulateur d'équilibrage. */
+/** Ce qu'il faut marquer en moyenne par main restante. */
 export const needPerHand = run => Math.max(0, run.target - run.score) / Math.max(1, run.hands);
-export { allPairs, candidates, speedOf };
