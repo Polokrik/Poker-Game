@@ -1,81 +1,141 @@
-// Parties complètes jouées au clic dans un vrai navigateur. Usage : node tests/ui.cjs [url] (demande Playwright).
-// Vérifie qu'aucune erreur ne survient, que rien ne déborde et que la reprise après rechargement est fidèle.
+// Parties complètes jouées au clic dans un vrai navigateur, sur quatre écrans. Demande Playwright.
+// Usage : node tests/ui.cjs [dossier] [secondes] [table|special]   (par défaut : www, 30 secondes, les deux)
+// Vérifie qu'aucune erreur ne survient, que rien ne déborde, et qu'un rechargement reprend la partie à l'identique.
 const { chromium } = require('playwright');
-const URL = process.argv[2] || 'http://localhost:8080/', BUDGET = +process.argv[3] || 40000;
+const http = require('http'), fs = require('fs'), path = require('path');
+const DIR = path.resolve(process.argv[2] || 'www'), BUDGET = (+process.argv[3] || 30) * 1000, ONLY = process.argv[4];
+const SHOTS = process.env.SHOTS || require('os').tmpdir();
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(DIR) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); fs.createReadStream(f).pipe(r);
+});
 
-const PROFILE = { tuto: { hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, musique: true, volume: 0.1, rapide: true, vibre: true, theme: 'bleu', tri: 'valeur' } };
+const PROFILE = { tuto: { t1: 1, t2: 1, t3: 1, hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, musique: true, volume: 0.1, rapide: true, vibre: true, dos: 'bleu', tapis: 'vert', tri: 'valeur' } };
 const SIZES = [['téléphone', 390, 780, true], ['petit téléphone', 360, 560, true], ['couché', 780, 360, true], ['PC', 1366, 700, false]];
+const T = { timeout: 3000 };
 
-async function session(browser, [name, width, height, mobile], i) {
-  const loseFirst = i % 2 === 0;
+/** Une page prête à jouer, qui note toutes les erreurs dans `errs`. */
+async function open(browser, [, width, height, mobile]) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
-  await ctx.addInitScript(p => { try { if (!localStorage['carte-mere:profil']) localStorage['carte-mere:profil'] = JSON.stringify(p); } catch { /* iframe */ } }, PROFILE);
-  const p = await ctx.newPage(), errs = new Set(), seen = { mains: 0, boutiques: 0, pertes: 0, victoires: 0, reprises: 0, phases: new Set() };
+  await ctx.addInitScript(p => { if (!localStorage['carte-mere:profil']) localStorage['carte-mere:profil'] = JSON.stringify(p); }, PROFILE);
+  const p = await ctx.newPage(), errs = new Set(); p.setDefaultTimeout(8000);
   p.on('pageerror', e => errs.add('exception : ' + e.message));
   p.on('console', m => m.type() === 'error' && errs.add('console : ' + m.text()));
   p.on('response', r => r.status() >= 400 && errs.add(`${r.status()} ${r.url()}`));
-  await p.goto(URL + '?vite'); await p.waitForSelector('#boot', { state: 'detached' });
-  await p.locator('.dicon').first().click(); await p.locator('.veil .go').click();
-  const end = Date.now() + BUDGET;
-  const state = () => p.evaluate(() => JSON.parse(localStorage['carte-mere:partie'] || 'null'));
-  let n = 0;
-  while (Date.now() < end) {
-    n++;
-    const at = await p.evaluate(() => {
-      const q = s => document.querySelector(s), over = document.documentElement.scrollWidth > innerWidth + 1;
-      // commandes toujours visibles à l'écran
-      const cut = [...document.querySelectorAll('.cmds .btn,.hole .card,.board .card')].filter(e => { const r = e.getBoundingClientRect(); return !e.getAnimations().length && r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -20 || r.left < -1); }).map(e => e.id || e.className + ' ' + JSON.stringify(e.getBoundingClientRect())).join(' ; ');
-      return { over, cut, bsod: !!q('.bsod'), veil: q('.veil .pickgrid') ? 'cartes' : q('.veil .offer') ? 'archive' : q('.veil') ? 'dialogue' : '', view: q('.gamewin .view')?.className || '', busy: q('#b-next')?.disabled && q('#b-show')?.disabled && !q('.hole .card:not(.aside)') };
-    });
-    const crop = await p.evaluate(() => { const f = document.querySelector('.gamewin .felt')?.getBoundingClientRect(); return f ? [...document.querySelectorAll('.hole .card,.board .card')].filter(e => { const r = e.getBoundingClientRect(); return !e.getAnimations().length && r.width && (r.left < f.left - 1 || r.right > f.right + 1); }).length : 0; });
-    if (crop) errs.add(`${crop} carte(s) rognée(s) par le bord du tapis`);
-    if (at.over) errs.add('débordement horizontal : ' + at.view);
-    if (at.cut) errs.add(`hors écran (${at.view}) : ${at.cut}`);
-    seen.phases.add(at.veil || at.view.replace('view ', ''));
-    try {
-      const T = { timeout: 1500 };
-      if (at.bsod) { seen.pertes++; await p.locator('.bsod button').first().click(T); continue; }
+  return { ctx, p, errs };
+}
+/** Débordement horizontal, et éléments qui doivent rester entiers à l'écran. */
+async function look(p, errs, where, sel = '') {
+  const r = await p.evaluate(sel => {
+    const bad = (e, r) => r.width && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -20);
+    return { over: document.documentElement.scrollWidth > innerWidth + 1, cut: sel ? [...document.querySelectorAll(sel)].filter(e => !e.getAnimations().length && bad(e, e.getBoundingClientRect())).map(e => e.id || e.className).join(', ') : '', img: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src).join(', ') };
+  }, sel);
+  if (r.over) errs.add('débordement horizontal : ' + where);
+  if (r.cut) errs.add(`hors écran (${where}) : ${r.cut}`);
+  if (r.img) errs.add(`image cassée (${where}) : ${r.img}`);
+}
+async function dialogOk(p, errs, where) {
+  await p.waitForSelector('.dlg');
+  if (await p.$eval('.dlg', d => { const r = d.getBoundingClientRect(); return d.scrollWidth > d.clientWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1; })) errs.add(`dialogue coupé : ${where}`);
+}
+
+const ROUTES = ['home', 'learn', ...[1, 2, 3, 4, 5, 6].map(i => 'learn/' + i), 'legends', 'train', 'pre', 'drill', 'ranges', 'sit', 'sim', 'probas', 'quiz', 'quiz/1', 'special'];
+async function table(browser, size) {
+  const { ctx, p, errs } = await open(browser, size), seen = { mains: 0, tours: 0, reprises: 0, tables: new Set() };
+  try {
+    await p.goto(base);
+    for (const r of ROUTES) {
+      await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(120);
+      if (await p.evaluate(() => document.querySelector('#app').innerText.trim().length) < 40) errs.add('page vide : ' + r);
+      await look(p, errs, r);
+    }
+    await p.evaluate(() => { location.hash = '#/home'; }); await p.click('.seg button:nth-child(4)', T); await p.click('.next .go', T);
+    const end = Date.now() + BUDGET, state = () => p.evaluate(() => localStorage['ha:table']), done = () => p.evaluate(() => JSON.parse(localStorage['ha:play'] || '{}').hands || 0);
+    let n = 0, sheets = 0;
+    while (Date.now() < end || !sheets) {
+      await p.waitForSelector('.ctl:not(.off) #a-call, #a-next, .off .btn.go', { timeout: 15000 });
+      seen.tables.add((await p.textContent('.lvlbtn')).trim());
+      await look(p, errs, 'table', '.my .card,.slot5,.seat,.acts3 .btn,.coachbtn,.sizes button');
+      n++;
+      if (await p.$('#a-next')) {
+        seen.mains++;
+        if (await done() !== seen.mains) errs.add(`compte des mains : ${await done()} au lieu de ${seen.mains}`);
+        if (seen.mains % 3 === 1 && await p.$('.rev')) { await p.click('.rev', T); await dialogOk(p, errs, 'revue'); await p.click('.dlg footer .btn:first-child', T); await p.waitForTimeout(80); await dialogOk(p, errs, 'habitudes'); while (await p.$('.dlg')) await p.locator('.dlg footer .go').last().click(T); }
+        if (seen.mains === 4 || (!sheets && Date.now() > end)) { // les fiches, puis une table sur mesure
+          sheets = 1; await p.click('.seat[data-i="3"]', T); await dialogOk(p, errs, 'fiche'); await p.locator('.guess button').first().click(T); await dialogOk(p, errs, 'profil'); await p.click('.dlg .go', T);
+          await p.click('.lvlbtn', T); await dialogOk(p, errs, 'tables'); await p.click('.perso summary', T); await p.selectOption('.sieges select >> nth=1', 'pro'); await p.click('.perso .btn', T); await p.waitForTimeout(150);
+          if (!(await p.textContent('.lvlbtn')).includes('Sur mesure')) errs.add('la table sur mesure ne s’ouvre pas');
+          continue;
+        }
+        await p.click('#a-next', T); continue;
+      }
+      if (await p.$('.off .btn.go')) { await p.click('.off .btn.go', T).then(() => { seen.mains++; }, () => {}); continue; } // le dernier adversaire a pu jouer entre-temps
+      seen.tours++;
+      if (n % 5 === 0) { const a = await state(); await p.reload(); await p.waitForSelector('.ctl:not(.off) #a-call'); if (a !== await state()) errs.add('la reprise modifie la main'); seen.reprises++; }
+      if (n % 3 === 0) { await p.click('.coachbtn', T); await p.waitForSelector('.say'); await look(p, errs, 'conseil', '.say'); await p.click('.say .go', T); }
+      const pick = n % 7 === 0 ? '#a-raise' : n % 11 === 0 ? '#a-fold' : '#a-call', b = await p.$(pick + ':not([disabled])');
+      await p.click(b ? pick : '#a-call', T);
+    }
+    if (seen.mains < 3) errs.add(`seulement ${seen.mains} mains jouées`);
+  } catch (e) { errs.add('bloqué : ' + e.message.split('\n').filter(l => /Timeout|intercept|waiting for|Error/.test(l)).slice(0, 3).join(' | ')); await p.screenshot({ path: `${SHOTS}/bloque-table-${size[0]}.png` }); }
+  await ctx.close();
+  return [`${size[0]}, table : ${seen.mains} mains, ${seen.tours} décisions, ${seen.reprises} reprises [${[...seen.tables].join(', ')}]`, errs];
+}
+
+async function special(browser, size, i) {
+  const loseFirst = i % 2 === 0, { ctx, p, errs } = await open(browser, size), seen = { mains: 0, boutiques: 0, pertes: 0, victoires: 0, reprises: 0, phases: new Set() };
+  let at = {}, n = 0;
+  const fresh = async () => { await p.goto(base + '#/special'); await p.locator('.go2 .btn').last().click(T); await p.click('.dlg .go', T); await p.waitForSelector('.run .view'); };
+  try {
+    await p.goto(base); await fresh();
+    const end = Date.now() + BUDGET, state = () => p.evaluate(() => localStorage['carte-mere:partie']);
+    while (Date.now() < end) {
+      n++;
+      while (await p.$('.toast')) await p.click('.toast', T).catch(() => {}); // une annonce se ferme au toucher
+      await look(p, errs, 'mode spécial', '.cmds .btn,.hole .card,.board .card');
+      at = await p.evaluate(() => { const q = s => document.querySelector(s); return { veil: q('.veil .pickgrid') ? 'cartes' : q('.veil .offer') ? 'archive' : q('.veil') ? 'dialogue' : '', view: q('.run .view')?.className || '' }; });
+      seen.phases.add(at.veil || at.view.replace('view ', ''));
       if (at.veil === 'cartes') { await p.locator('.pickgrid .card').nth(0).click(T); if (await p.locator('.veil .go').isDisabled()) await p.locator('.pickgrid .card').nth(1).click(T); await p.locator('.veil .go').click(T); continue; }
-      if (at.veil === 'archive') { const o = p.locator('.offer:not(:disabled)'); await (await o.count() ? o.first() : p.locator('.veil .foot .btn').first()).click(T); continue; }
-      if (at.veil) { if (await p.getByText('Huit disques propres').count()) seen.victoires++; await p.locator('.veil .foot .btn').last().click(T); continue; }
-      if (at.view.includes('select')) { await p.locator('.lvl.now .btn').click(T); continue; }
+      if (at.veil === 'archive') { const o = p.locator('.offer:not(:disabled)'); await (await o.count() ? o.first() : p.locator('.veil footer .btn').first()).click(T); continue; }
+      if (at.veil) {  const t = await p.locator('.dlg h2').last().textContent(); if (t === 'Partie gagnée') seen.victoires++; if (t === 'Partie perdue') seen.pertes++; await dialogOk(p, errs, 'mode spécial'); await p.locator('.veil footer .btn').last().click(T); continue; }
+      if (at.view.includes('select')) { await p.locator('.lvl .btn').first().click(T); continue; }
       if (at.view.includes('shop')) {
         seen.boutiques++;
         for (let i = 0; i < 3; i++) { const b = p.locator('.sale:not(.sold) .btn:not(:disabled)'); if (!await b.count()) break; await b.nth(n % Math.min(3, await b.count())).click(T); if (await p.locator('.veil').count()) break; }
-        if (await p.locator('.veil').count()) continue;
-        await p.locator('.cmds .go').click(T); continue;
+        if (!await p.locator('.veil').count()) await p.locator('.cmds .go').click(T);
+        continue;
       }
       if (at.view.includes('play')) {
         // un joueur assisté : il suit le conseil, l'objectif est abaissé pour aller loin, sauf à la première partie d'un écran sur deux, perdue exprès
         await p.evaluate(async easy => { const g = await import(new window.URL('src/ui/game.js', document.baseURI).href), r = g.current(); r.tips = 9; r.target = easy ? Math.min(r.target, 60) : 1e9; }, seen.pertes > 0 || !loseFirst);
-        if (n % 5 === 0) {
-          const a = await state(); await p.reload(); await p.waitForSelector('.gamewin .view'); const b = await state();
-          if (JSON.stringify(a) !== JSON.stringify(b)) errs.add('la reprise modifie la partie'); seen.reprises++; continue;
-        }
-        if (n % 7 === 0 && await p.locator('.status').innerText().then(t => !t.includes('Défausses : 0'))) { await p.locator('.hole .card').last().click(T); await p.locator('#b-toss').click(T); await p.waitForTimeout(260); }
+        if (n % 5 === 0) { const a = await state(); await p.reload(); await p.waitForSelector('.run .view'); if (a !== await state()) errs.add('la reprise modifie la partie'); seen.reprises++; continue; }
+        if (n % 7 === 0) { await p.locator('.hole .card').last().click(T); if (await p.locator('#b-toss').isEnabled()) { await p.locator('#b-toss').click(T); await p.waitForTimeout(260); } else await p.locator('.hole .card').last().click(T); }
         if (n % 4 === 0) await p.locator('#b-next').click(T);
         // le conseil ne répond pas pendant qu'une défausse s'anime : on réessaie
         for (let i = 0; i < 6 && !await p.locator('.say .btn').count(); i++) { await p.locator('.face-btn').click(T); await p.waitForTimeout(120); }
         await p.locator('.say .btn').first().click(T);
         await p.locator('#b-show').click(T); seen.mains++;
         await p.locator('.view').first().click({ position: { x: 5, y: 5 }, ...T }).catch(() => {});
-        // fin du décompte : la donne suivante, un dialogue ou l'écran bleu
-        await p.waitForFunction(() => document.querySelector('.bsod,.veil') || !document.querySelector('.game.busy'), null, { timeout: 15000 });
+        await p.waitForFunction(() => document.querySelector('.veil') || !document.querySelector('.run.busy'), null, { timeout: 15000 });
         await p.waitForTimeout(60); continue;
       }
-      if (!at.view) { await p.locator('.dicon').first().click(T); continue; }
+      if (!at.view) { await fresh(); continue; }
       await p.waitForTimeout(150);
-    } catch (e) { errs.add(`bloqué dans « ${at.veil || at.view} » : ${e.message.split('\n').filter(l => /Timeout|intercept|waiting for/.test(l)).slice(0, 3).join(' | ')}`); await p.screenshot({ path: `${process.env.SHOTS || '/tmp'}/bloque-${name}.png` }); break; }
-  }
+    }
+  } catch (e) { errs.add(`bloqué dans « ${at.veil || at.view} » : ${e.message.split('\n').filter(l => /Timeout|intercept|waiting for/.test(l)).slice(0, 3).join(' | ')}`); await p.screenshot({ path: `${SHOTS}/bloque-special-${size[0]}.png` }); }
   await ctx.close();
-  console.log(`${name} : ${seen.mains} mains, ${seen.boutiques} boutiques, ${seen.pertes} défaites, ${seen.victoires} victoires, ${seen.reprises} reprises [${[...seen.phases].join(', ')}]`);
-  errs.forEach(e => console.log('  ✗ ' + e));
-  return errs.size;
+  return [`${size[0]}, mode spécial : ${seen.mains} mains, ${seen.boutiques} boutiques, ${seen.pertes} défaites, ${seen.victoires} victoires, ${seen.reprises} reprises [${[...seen.phases].join(', ')}]`, errs];
 }
+
+let base = '';
 (async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}/`;
   const b = await chromium.launch();
-  // les quatre écrans jouent en parallèle
-  const r = await Promise.all(SIZES.map((s, i) => session(b, s, i)));
-  await b.close();
-  process.exit(r.some(Boolean) ? 1 : 0);
+  const jobs = [...(ONLY === 'special' ? [] : SIZES.map(s => table(b, s))), ...(ONLY === 'table' ? [] : SIZES.map((s, i) => special(b, s, i)))];
+  const all = await Promise.all(jobs);
+  await b.close(); server.close(); server.closeAllConnections();
+  for (const [t, errs] of all) { console.log((errs.size ? '✗ ' : '✓ ') + t); errs.forEach(e => console.log('    ' + e)); }
+  process.exit(all.some(([, e]) => e.size) ? 1 : 0);
 })();

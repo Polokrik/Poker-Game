@@ -271,10 +271,16 @@ function record(s, pair) {
   if (s.status === 'cleared' && run.level === 2) { ch.virus = 1; ch.disques = 1; ch.disqueMax = run.disk + 1; }
   if (s.status === 'lost') ch.bsod = 1;
   P.stats.types[s.type] = (P.stats.types[s.type] || 0) + 1;
-  announce(bump(ch));
+  const { exts, decks } = bump(ch);
+  won.exts.push(...exts); won.decks.push(...decks);
+  if (s.status !== 'continue') announce();
 }
-function announce({ exts, decks }) {
-  exts.forEach(id => notify('Extension débloquée', `${EXTS[id].nom} peut maintenant apparaître en boutique.`, EXTS[id].icon));
+/** Les déblocages s'annoncent entre deux niveaux : en pleine main, ils cacheraient l'objectif et le conseil. */
+let won = { exts: [], decks: [] };
+function announce() {
+  const { exts, decks } = won; won = { exts: [], decks: [] };
+  if (exts.length > 1) notify(`${exts.length} extensions débloquées`, `${exts.map(id => EXTS[id].nom).join(', ')} : en boutique dès maintenant.`, EXTS[exts[0]].icon);
+  else if (exts.length) notify('Extension débloquée', `${EXTS[exts[0]].nom} peut maintenant apparaître en boutique.`, EXTS[exts[0]].icon);
   decks.forEach(id => notify('Nouveau jeu de cartes', `${DECKS[id].nom} est disponible pour vos prochaines parties.`));
 }
 

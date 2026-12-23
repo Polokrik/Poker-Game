@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Carte mère</string>
-    <string name="title_activity_main">Carte mère</string>
+    <string name="app_name">Hold\'em Académie</string>
+    <string name="title_activity_main">Hold\'em Académie</string>
     <string name="package_name">io.github.polokrik.cartemere</string>
     <string name="custom_url_scheme">io.github.polokrik.cartemere</string>
 </resources>

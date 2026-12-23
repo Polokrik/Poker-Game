@@ -23,9 +23,11 @@ export const newStats = () => ({ n: 0, vpip: 0, pfr: 0, bet: 0, betN: 0, fold: 0
 const odds = p => p / (1 - p), lim = (x, a, b) => Math.min(b, Math.max(a, x));
 /** Part observée, tirée vers celle des pros tant qu'on a vu peu de mains. */
 export const rate = (k, n, ref, K) => (k + ref * K) / (n + K);
+/** Poids de ce qu'il a montré : fort pour qui ne mise que du solide, léger pour qui bluffe, car ses mises fréquentes le disent déjà. Réglé en comparant les chances estimées aux chances réelles. */
+const honest = d => d * (d > 0 ? 80 : 12);
 export function styleOf(s = newStats()) {
   const f = (k, n, ref, K) => lim(odds(lim(rate(k, n, ref, K), 0.02, 0.98)) / odds(ref), 1 / 8, 8);
-  return { v: f(s.vpip, s.n, REF.vpip, 12), r: f(s.pfr, s.n, REF.pfr, 12), b: f(s.bet, s.betN, REF.bet, 8), f: f(s.fold, s.foldN, REF.fold, 8), h: lim((rate(s.show, s.showN, REF.show, 5) - REF.show) * 45, -8, 11) };
+  return { v: f(s.vpip, s.n, REF.vpip, 12), r: f(s.pfr, s.n, REF.pfr, 12), b: f(s.bet, s.betN, REF.bet, 8), f: f(s.fold, s.foldN, REF.fold, 8), h: honest(rate(s.show, s.showN, REF.show, 5) - REF.show) };
 }
 
 /** Après un abattage, la table retient avec quoi chacun avait misé. */
@@ -61,8 +63,8 @@ export function rangeOf(g, id) {
         const info = infoOf(g.board.slice(0, BOARD[h.s])), W = POST[ctxOf(h.s, h.x.size)], lb = Math.log(st.b), lf = -Math.log(st.f);
         for (let i = 0; i < N; i++) if (w[i]) {
           if (info.pct[i] < 0) { w[i] = 0; continue; }
-          const q = softmax(W, features(info, i, h.x, f), h.x.size ? [lf, lf] : [lb, lb]);
-          w[i] *= (0.97 * q[h.a] + 0.008) * (h.a === 2 || (h.a && !h.x.size) ? Math.exp(st.h * (info.pct[i] - REF.show)) : 1);
+          const m = st.h * (info.pct[i] - REF.show), q = softmax(W, features(info, i, h.x, f), h.x.size ? [lf, lf + m] : [lb + m, lb + m]);
+          w[i] *= 0.97 * q[h.a] + 0.008;
         }
       }
     }

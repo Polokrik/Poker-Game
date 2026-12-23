@@ -56,4 +56,4 @@ const S = {
 export function sfx(name, arg) { if (!on || !armed) return; try { S[name]?.(arg); } catch { /* audio indisponible */ } }
 let hap = true;
 export const setHaptics = v => { hap = v; };
-export const buzz = p => { if (hap) try { navigator.vibrate?.(p); } catch { /* non pris en charge */ } };
+export const buzz = p => { if (hap && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(p); } catch { /* non pris en charge */ } };

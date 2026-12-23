@@ -1,14 +1,15 @@
 {
-  "name": "carte-mere",
-  "version": "1.0.0",
+  "name": "holdem-academie",
+  "version": "2.0.0",
   "private": true,
-  "description": "Roguelike de poker Hold'em sur un PC de 2001",
+  "description": "Apprendre le Texas Hold'em en jouant",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "npx http-server . -p 8080 -c-1",
-    "test": "node --test tests/core.test.mjs && node academie/tests/run.cjs",
+    "test": "node --test tests/core.test.mjs tests/poker.test.mjs",
     "test:ui": "node tests/ui.cjs",
+    "bots": "node scripts/simuler-bots.mjs",
     "simulate": "node scripts/simulate.mjs",
     "build": "node scripts/build.mjs",
     "app": "node scripts/build.mjs app && cap sync android"

@@ -1,60 +1,88 @@
-# Carte mère
+# Hold'em Académie
 
-Un roguelike de poker Hold'em qui se joue sur un faux PC de 2001. Vous nettoyez huit disques infectés en abattant des mains, vous branchez des extensions sur la carte mère, et vous décidez à chaque main s'il vaut mieux abattre au flop ou attendre la rivière.
+Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique, une revue de vos décisions après chaque main, un cours court et des exercices.
 
 **Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne)
 
-## Règles en une minute
-- Six cartes privées, un flop. Choisissez **exactement deux** cartes ; la meilleure main de cinq avec le tableau compte.
-- Abattre au **flop** multiplie par 2, à la **turn** par 1,5, à la **river** par 1. Attendre améliore la main, mais coûte de la vitesse : c'est tout le jeu.
-- Quatre mains et trois défausses par niveau. Trois niveaux par disque (fichier, dossier, virus avec une contrainte), huit disques de C:\ à J:\.
-- Entre les niveaux, la boutique vend des extensions, des utilitaires qui modifient vos cartes, des mises à jour de combinaisons et du matériel.
+- **Table** : quatre niveaux (Découverte, Club, Semi-pro, Pro) ou vos cinq adversaires au choix. Touchez un joueur pour voir ses habitudes et deviner son profil.
+- **Cours** : six chapitres et les grands coups de l'histoire du poker.
+- **Exercices** : mains de départ, calculs, grilles, situations de la plus fréquente à la plus rare, simulateur, probabilités.
+- **Quiz** par chapitre.
+- **Mode spécial, Carte mère** : un roguelike de poker. Six cartes, un flop ; abattre tôt rapporte plus, attendre améliore la main. Huit disques à nettoyer, 47 extensions.
 
-Aucune mise, aucun jeton, aucun argent virtuel à acheter. Le poker sert de moteur, pas de casino.
+Les jetons sont fictifs : rien ne se gagne, rien ne s'achète à la table.
 
-## L'Académie
-Le site garde l'Académie de Texas Hold'em (`academie/`) : cours, quiz, ranges, entraîneurs, table contre des bots, légendes. Ses programmes s'ouvrent depuis le bureau. Elle est **absente de l'application** : un contenu qui enseigne les jeux d'argent risque une classification 18 ans.
+## Les adversaires
+| Profil | Façon de jouer |
+| --- | --- |
+| Novice | joue trop de mains, suit avec presque tout |
+| Prudent | attend les bonnes cartes, abandonne vite |
+| Tête brûlée | relance sans arrêt, s'énerve quand elle perd un gros pot |
+| Régulier | joue peu et bien, mais de façon prévisible |
+| Semi-pro | ouvre comme les pros, estime votre main d'après vos mises |
+| Pro | calcule l'équilibre en tête-à-tête et penche vers vos défauts |
+
+**D'où vient leur jeu.** Des 10 000 mains publiées de l'expérience Pluribus (Brown et Sandholm, *Science*, 2019), où une IA affrontait des professionnels à six. `scripts/entrainer-bots.mjs` en tire les fréquences avant le flop et un petit modèle des mises après le flop (`src/poker/data.js`, 9 Ko). Le même modèle, lu à l'envers, sert à estimer la main d'un joueur d'après ses mises (`reads.js`). Le pro ajoute un solveur (CFR+, `solver.js`).
+
+**Ils ne trichent pas.** Un test échange les cartes cachées et vérifie qu'aucune décision ne change.
+
+**Leurs limites.** Le pro n'est pas Pluribus : il résout un seul tour d'enchères, à deux joueurs ; à trois ou plus, il joue comme le semi-pro. Un bon joueur humain le battra sans doute.
+
+**Leur niveau, mesuré.** Trois contre trois, mêmes cartes distribuées à chaque place, en grosses blinds gagnées pour 100 mains (marge à 95 %) :
+
+| Duel | Résultat |
+| --- | --- |
+| Régulier contre novice | +15,6 ± 5,3 |
+| Semi-pro contre régulier | +4,2 ± 2,0 |
+| Pro contre régulier | +11,6 ± 7,1 |
+| Semi-pro contre tête brûlée | +23,3 ± 7,8 |
+| Tête brûlée contre régulier | +11,3 ± 5,5 |
+| Pro contre semi-pro | +2,5 ± 4,5 : **avance non prouvée** |
+
+Le pro mesuré ici est la version allégée du calcul ; celle de la table réfléchit deux fois plus longtemps.
 
 ## Développer
 ```bash
 npm install
-npm start          # http://localhost:8080
-npm test           # moteur du jeu et de l'Académie
-npm run test:ui    # parties jouées au clic sur 4 écrans (Playwright, serveur lancé à côté)
-npm run simulate 40 standard 0         # équilibrage : parties, jeu, difficulté (0, 1, 2)
-npm run simulate -- 60 standard 0 1 --naif
-npm run build      # www/ : le site
+npm start            # http://localhost:8080
+npm test             # règles, adversaires, coach, cours, mode spécial
+npm run build        # www/ : le site
+npm run test:ui      # parties jouées au clic sur 4 écrans, à partir de www/ (demande Playwright)
+npm run bots 6000 novice,prudent,tete,regulier,semi,pro -- --vite   # mesure le niveau des adversaires
+npm run simulate 40 standard 0                                      # équilibrage du mode spécial
+node scripts/entrainer-bots.mjs <phh-dataset/data/pluribus>         # refait src/poker/data.js
+node scripts/icones.cjs                                             # refait les icônes
 ```
-Modules ES sans bundler. `src/core/` contient les règles, sans DOM et testées ; `src/ui/` le bureau, les fenêtres et les animations. Le son et la musique sont synthétisés (WebAudio). Chaque push sur `main` lance les tests, puis publie le site.
+Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. Ni l'un ni l'autre ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés. Chaque push sur `main` lance les tests, puis publie le site.
 
 ## Application Android
 ```bash
-npm run app                            # construit www/ sans l'Académie et synchronise android/
+npm run app                            # construit www/ et synchronise android/
 cd android && ./gradlew assembleDebug  # JDK 21, SDK Android 36
 ```
 Un APK de test est compilé à chaque push (onglet Actions, « APK de test »).
 
 ### Publier sur Google Play
-1. Créer un compte développeur et une application `io.github.polokrik.cartemere`. **L'identifiant est définitif** après la première publication.
-2. Générer une clé et la garder hors du dépôt : `keytool -genkey -v -keystore carte-mere.jks -keyalg RSA -keysize 2048 -validity 10000 -alias carte-mere`.
+1. Créer un compte développeur et une application. L'identifiant actuel est `io.github.polokrik.cartemere`, hérité du premier nom : **il devient définitif à la première publication**, changez-le avant si vous le voulez.
+2. Générer une clé et la garder hors du dépôt : `keytool -genkey -v -keystore holdem.jks -keyalg RSA -keysize 2048 -validity 10000 -alias holdem`.
 3. Créer `android/keystore.properties` (ignoré par git) avec `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 4. `cd android && ./gradlew bundleRelease`, puis envoyer l'AAB en test interne.
 5. Créer le produit intégré **`version_complete`** (achat unique) et le tester avec un compte testeur de licence.
-6. Remplir le questionnaire de classification d'âge et la déclaration de données (le jeu lui-même n’envoie aucune donnée).
+6. Remplir le questionnaire de classification d'âge. **Le poker simulé et un cours de poker mènent probablement à une classification adulte**, et certains pays restreignent ces jeux même sans argent réel.
 
 ### iOS
 Pas encore construit : il faut un Mac avec Xcode et un compte Apple Developer. `npm i @capacitor/ios && npx cap add ios` fournit le projet.
 
 ## Monétisation
-Gratuit : une partie entière, les 47 extensions, le défi du jour, deux jeux de cartes. La **version complète** (achat unique, 3,99 € prévus) ajoute quatre jeux de cartes, les modes Expert et Surchauffe, la partie sans fin et trois thèmes. Pas de publicité, pas de monnaie payante.
+Gratuit : la table, tous les adversaires, le cours, les exercices et une partie entière du mode spécial. La **version complète** (achat unique, 3,99 € prévus) ajoute au mode spécial quatre jeux de cartes, deux difficultés et la partie sans fin, ainsi que trois couleurs de tapis. Pas de publicité, pas de jetons à vendre.
 
 Sur le site, il n'y a pas de paiement : la clé de test `TREFLE-2001` ouvre la version complète. Ce n'est pas un secret, le code est public.
 
 ## Limites connues
-- L'équilibrage est mesuré par un joueur automatique, pas par des humains : environ 37 % de victoires en Normal et 19 % en Expert pour un joueur attentif, 3 % en Normal pour un joueur qui achète au hasard (32 à 60 parties par mesure, donc à quelques points près).
-- L'achat intégré n'a jamais été exécuté contre un vrai store.
-- L'APK compile, mais n'a pas été essayé sur un téléphone.
-- Le nom « Carte mère » n'a pas été vérifié auprès des stores ni des marques.
+- Le coach estime vos chances d'après les mises des autres. Mesuré sur 9 000 mains, il se trompe de 3 points en moyenne, et jusqu'à 8 points contre les joueurs qui bluffent beaucoup.
+- L'équilibrage du mode spécial est mesuré par un joueur automatique : environ 37 % de victoires en Normal, 19 % en Expert, 3 % pour qui achète au hasard.
+- L'achat intégré n'a jamais été exécuté contre un vrai store, et l'APK n'a pas été essayé sur un téléphone.
+- Les noms « Hold'em Académie » et « Carte mère » n'ont pas été vérifiés auprès des stores ni des marques.
 
 ## Crédits
-Icônes : [Tango Desktop Project](http://tango.freedesktop.org/) (domaine public). Polices : Istok Web, Fira Sans et DSEG (SIL OFL 1.1, voir `assets/fonts/LICENCES.txt`). Cartes, fond d'écran, sons et musique : faits pour le jeu. Projet indépendant, sans lien avec Microsoft ni avec les auteurs de Balatro. Code sous licence MIT.
+Mains de Pluribus : [phh-dataset](https://github.com/uoftcprg/phh-dataset) (licence MIT, Universal, Open, Free, and Transparent Computer Poker Research Group), d'après N. Brown et T. Sandholm, *Superhuman AI for multiplayer poker*, Science, 2019. Icônes : [Tango Desktop Project](http://tango.freedesktop.org/) (domaine public). Polices : Istok Web et Besley (SIL OFL 1.1, voir `assets/fonts/LICENCES.txt`). Cartes, sons et musique : faits pour le jeu. Projet indépendant, sans lien avec Microsoft ni avec les auteurs de Balatro. Code sous licence MIT.
