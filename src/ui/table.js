@@ -1,9 +1,10 @@
 // La table de Hold'em : vous contre cinq adversaires, avec un coach et une revue de chaque main.
 // Les règles sont dans src/poker/game.js. Ici, on affiche un état `v` (la partie, ou une photo prise juste avant un nouveau tour).
+import { tr } from '../lang.js';
 import { PROFILES, TABLES, afterHand, botDecide } from '../poker/bots.js';
 import { advice, analyze, bigPrice, judge, snapshot } from '../poker/coach.js';
 import { bestFive, cardKey, catOf, handText, score, shuffle } from '../poker/engine.js';
-import { POS_NAMES, act, legal, newGame, posOf, pot, startHand } from '../poker/game.js';
+import { POS_NAMES, act, lastText, legal, logText, nameOf, newGame, posOf, pot, startHand, winText } from '../poker/game.js';
 import { trefle } from './art.js';
 import { backSVG, faceSVG } from './cardart.js';
 import { cascade } from './cascade.js';
@@ -59,13 +60,13 @@ const chips = n => `<i class="jeton${n >= 500 ? ' noir' : n >= 100 ? ' rouge' : 
 export function tableView(app) {
   session();
   root = h('section.tbl',
-    h('header.tbar', h('a.btn.back', { href: '#/home', 'aria-label': 'Quitter la table' }, '←'),
+    h('header.tbar', h('a.btn.back', { href: '#/home', 'aria-label': tr('Leave the table', 'Quitter la table') }, '←'),
       h('button.lvlbtn', { onclick: changeTable }), h('span.blinds', `Blinds ${T.g.sb}/${T.g.bb}`),
-      h('button.btn', { onclick: () => { sfx('clic'); showLog(); } }, 'Historique'), h('button.btn', { onclick: () => { sfx('clic'); options(); } }, 'Options')),
+      h('button.btn', { onclick: () => { sfx('clic'); showLog(); } }, tr('History', 'Historique')), h('button.btn', { onclick: () => { sfx('clic'); options(); } }, 'Options')),
     h('div.mat',
       h('div.seats', [1, 2, 3, 4, 5].map(i => h('button.seat', { 'data-i': i, onclick: () => { sfx('clic'); seatSheet(T, i, keep); } }, h('span.sc'), h('b.nm'), h('span.stk'), h('span.do'), h('span.bet')))),
       h('div.mid', h('div.pot', { 'aria-live': 'polite' }), h('div.bd', [0, 1, 2, 3, 4].map(() => h('span.slot5')))),
-      h('div.me', h('div.my'), h('button.mine2', { onclick: habits, title: 'Vos habitudes à cette table' }, h('b.hand', { 'aria-live': 'polite' }), h('span.pos'), h('span.stk'), h('span.bet')))),
+      h('div.me', h('div.my'), h('button.mine2', { onclick: habits, title: tr('Your habits at this table', 'Vos habitudes à cette table') }, h('b.hand', { 'aria-live': 'polite' }), h('span.pos'), h('span.stk'), h('span.bet')))),
     h('div.ctl'));
   app.append(root);
   size(); const ro = new ResizeObserver(size); ro.observe(root); ro.observe($('.mat', root));
@@ -91,7 +92,7 @@ const wins = g => (g.over ? new Map(g.result.winners.map(w => [w.id, w])) : new 
 /** Met l'écran à jour. Renvoie le temps que prend le retournement des cartes communes. */
 function paint(v = snap(T.g), end = false) {
   const g = T.g, W = end ? wins(g) : new Map(), back = backSVG(P.set.dos);
-  put($('.lvlbtn', root), esc(TABLES[T.table]?.name || 'Sur mesure'));
+  put($('.lvlbtn', root), esc(TABLES[T.table]?.name || tr('Custom', 'Sur mesure')));
   let t = 0;
   $$('.slot5', root).forEach((s, i) => {
     const c = v.board[i], was = s._h;
@@ -105,19 +106,19 @@ function paint(v = snap(T.g), end = false) {
     if (p.id) {
       put($('.sc', s), p.folded ? '' : p.shown ? p.cards.map(c => mini(c, 'big flip')).join('') : `<span class="card deal" data-g="${g.hand}" style="--d:${p.id * 60}ms">${back}</span><span class="card deal" style="--d:${p.id * 60 + 300}ms">${back}</span>`);
       put($('.stk', s), num(p.stack));
-      const word = (w ? 'Gagne' : p.last.replace(/ [\d]+$/, '')) || (p.bet ? 'Blind' : '');
-      put($('.do', s), `<em>${v.button === p.id ? '<i class="d" title="Bouton">D</i>' : ''}${pos === 'BTN' || p.folded ? '' : pos}</em> ${esc(word)}`);
+      const word = (w ? tr('Wins', 'Gagne') : lastText(p)) || (p.bet ? 'Blind' : '');
+      put($('.do', s), `<em>${v.button === p.id ? `<i class="d" title="${POS_NAMES.BTN}">D</i>` : ''}${pos === 'BTN' || p.folded ? '' : pos}</em> ${esc(word)}`);
     } else {
       put($('.my', s), p.cards.map((c, i) => `<span class="card deal" data-k="${cardKey(c)}" style="--d:${i * 300}ms">${faceSVG(c)}</span>`).join(''));
-      put($('.stk', s), `${num(p.stack)} jetons`);
-      put($('.pos', s), (v.button === 0 ? '<i class="d">D</i> ' : '') + esc(pos === 'BTN' ? 'Bouton' : `${POS_NAMES[pos]} (${pos})`));
+      put($('.stk', s), tr(`${num(p.stack)} chips`, `${num(p.stack)} jetons`));
+      put($('.pos', s), (v.button === 0 ? '<i class="d">D</i> ' : '') + esc(pos === 'BTN' ? POS_NAMES.BTN : `${POS_NAMES[pos]} (${pos})`));
     }
     put($('.bet', s), w ? chips(w.amount) : p.bet ? chips(p.bet) : '');
   });
   const total = () => {
     put($('.pot', root), v.pot ? `Pot ${chips(v.pot)}` : '');
     const n = Math.min(5, v.board.length), c = me().cards;
-    $('.hand', root).textContent = me().folded ? 'Couché' : n >= 3 ? handText(score(c.concat(v.board))) : c[0].r === c[1].r ? handText(score(c)) : c[0].s === c[1].s ? 'Deux cartes assorties' : 'Deux cartes dépareillées';
+    $('.hand', root).textContent = me().folded ? tr('Folded', 'Couché') : n >= 3 ? handText(score(c.concat(v.board))) : c[0].r === c[1].r ? handText(score(c)) : c[0].s === c[1].s ? tr('Two suited cards', 'Deux cartes assorties') : tr('Two offsuit cards', 'Deux cartes dépareillées');
   };
   t ? later(t, total) : total();
   return t;
@@ -154,7 +155,7 @@ function play(p, type, to) {
 function idle(p) {
   const c = $('.ctl', root), out = me().folded;
   c.className = 'ctl off';
-  fill(c, h('div.info', h('p', out ? 'Vous êtes couché.' : p ? `${p.name} réfléchit…` : ''), out && !T.g.over ? h('button.btn.go', { onclick: skip }, 'Main suivante') : null));
+  fill(c, h('div.info', h('p', out ? tr('You folded.', 'Vous êtes couché.') : p ? tr(`${p.name} is thinking…`, `${p.name} réfléchit…`) : ''), out && !T.g.over ? h('button.btn.go', { onclick: skip }, tr('Next hand', 'Main suivante')) : null));
 }
 /** Couché : inutile de regarder la suite. Les autres finissent la main d'un coup. */
 function skip() {
@@ -168,26 +169,26 @@ function skip() {
 const facts = () => (T.g.street === 'preflop' && !bigPrice(T.g, me()) ? null : A ||= analyze(T.g, me(), 2500));
 function sizes() {
   const g = T.g, pt = pot(g), r = x => Math.min(L.maxTo, Math.max(L.minTo, Math.round(x / g.sb) * g.sb));
-  if (g.street === 'preflop' && !g.raises) return [['×2,5', r(g.bb * 2.5)], ['×3', r(g.bb * 3)], ['×4', r(g.bb * 4)], ['Tapis', L.maxTo]];
-  if (g.street === 'preflop') return [['×2,5', r(g.currentBet * 2.5)], ['×3', r(g.currentBet * 3)], ['Pot', r(g.currentBet + pt + L.toCall)], ['Tapis', L.maxTo]];
+  if (g.street === 'preflop' && !g.raises) return tr([['×2.5', r(g.bb * 2.5)], ['×3', r(g.bb * 3)], ['×4', r(g.bb * 4)], ['All-in', L.maxTo]], [['×2,5', r(g.bb * 2.5)], ['×3', r(g.bb * 3)], ['×4', r(g.bb * 4)], ['Tapis', L.maxTo]]);
+  if (g.street === 'preflop') return tr([['×2.5', r(g.currentBet * 2.5)], ['×3', r(g.currentBet * 3)], ['Pot', r(g.currentBet + pt + L.toCall)], ['All-in', L.maxTo]], [['×2,5', r(g.currentBet * 2.5)], ['×3', r(g.currentBet * 3)], ['Pot', r(g.currentBet + pt + L.toCall)], ['Tapis', L.maxTo]]);
   const f = k => r(g.currentBet + (pt + L.toCall) * k);
-  return [['⅓ pot', f(1 / 3)], ['⅔ pot', f(2 / 3)], ['Pot', f(1)], ['Tapis', L.maxTo]];
+  return [['⅓ pot', f(1 / 3)], ['⅔ pot', f(2 / 3)], ['Pot', f(1)], [tr('All-in', 'Tapis'), L.maxTo]];
 }
 function turn() {
   const g = T.g, c = $('.ctl', root); L = legal(g, me()); sfx('choisir'); buzz(15);
   const S = L.canRaise && L.maxTo > L.minTo ? sizes() : null, first = g.street === 'preflop' && !g.raises ? 0 : 1; // ouverture : 2,5 blinds, comme les pros
   amt = S ? S[first][1] : L.maxTo;
-  const range = S && h('input', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': 'Montant de la mise', oninput: e => { const k = +e.target.value / 100; amt = k === 1 ? L.maxTo : Math.max(L.minTo, Math.round(L.minTo * (L.maxTo / L.minTo) ** k / g.sb) * g.sb); label(false); } });
+  const range = S && h('input', { type: 'range', min: 0, max: 100, step: 1, 'aria-label': tr('Bet amount', 'Montant de la mise'), oninput: e => { const k = +e.target.value / 100; amt = k === 1 ? L.maxTo : Math.max(L.minTo, Math.round(L.minTo * (L.maxTo / L.minTo) ** k / g.sb) * g.sb); label(false); } });
   c.className = 'ctl';
   fill(c,
-    h('div.tools', h('button.coachbtn', { onclick: coach }, h('span', { html: trefle('calme') }), 'Conseil'), S ? h('div.sizes', S.map(([t, x]) => h('button', { 'data-x': x, onclick: () => { amt = x; sfx('clic'); label(); } }, t))) : null),
+    h('div.tools', h('button.coachbtn', { onclick: coach }, h('span', { html: trefle('calme') }), tr('Advice', 'Conseil')), S ? h('div.sizes', S.map(([t, x]) => h('button', { 'data-x': x, onclick: () => { amt = x; sfx('clic'); label(); } }, t))) : null),
     S ? h('div.slide', range) : null,
-    h('div.acts3', h('button.btn', { id: 'a-fold', disabled: L.canCheck, onclick: () => choose('fold') }, 'Se coucher'),
-      h('button.btn', { id: 'a-call', onclick: () => choose(L.canCheck ? 'check' : 'call') }, L.canCheck ? 'Checker' : ['Suivre ', h('b', num(L.toCall))]),
+    h('div.acts3', h('button.btn', { id: 'a-fold', disabled: L.canCheck, onclick: () => choose('fold') }, tr('Fold', 'Se coucher')),
+      h('button.btn', { id: 'a-call', onclick: () => choose(L.canCheck ? 'check' : 'call') }, L.canCheck ? tr('Check', 'Checker') : [tr('Call ', 'Suivre '), h('b', num(L.toCall))]),
       L.canRaise ? h('button.btn.go', { id: 'a-raise', onclick: () => choose('raise') }) : null));
   function label(move = true) {
     const b = $('#a-raise', c); if (!b) return;
-    b.replaceChildren(amt >= L.maxTo ? 'Tapis ' : g.currentBet ? 'Relancer ' : 'Miser ', h('b', (g.currentBet && amt < L.maxTo ? 'à\u00a0' : '') + num(amt)));
+    b.replaceChildren(amt >= L.maxTo ? tr('All-in ', 'Tapis ') : g.currentBet ? tr('Raise ', 'Relancer ') : tr('Bet ', 'Miser '), h('b', (g.currentBet && amt < L.maxTo ? tr('to\u00a0', 'à\u00a0') : '') + num(amt)));
     $$('.sizes button', c).forEach(x => x.classList.toggle('on', +x.dataset.x === amt));
     if (move && range) range.value = String(Math.round(100 * Math.log(amt / L.minTo) / Math.log(L.maxTo / L.minTo)));
   }
@@ -207,7 +208,7 @@ function coach() {
 }
 
 /* ---------- Fin de main ---------- */
-const TAG = { ok: ['✓', 'Correct'], near: ['~', 'Discutable'], leak: ['✗', 'Erreur'] };
+const TAG = { ok: ['✓', 'Correct'], near: ['~', tr('Debatable', 'Discutable')], leak: ['✗', tr('Mistake', 'Erreur')] };
 function finish() {
   const g = T.g, R = g.result, w0 = R.winners.slice().sort((a, b) => b.amount - a.amount)[0], mine = R.winners.find(w => w.id === 0), c = $('.ctl', root);
   paint(undefined, true);
@@ -216,14 +217,14 @@ function finish() {
     $$('.slot5 .card', root).forEach((e, i) => e.classList.add(on(cardKey(g.board[i])) ? 'used' : 'aside'));
     (w0.id ? $$(`.seat[data-i="${w0.id}"] .mc`, root) : $$('.my .card', root)).forEach((e, i) => e.classList.add(on(cardKey(g.players[w0.id].cards[i])) ? 'used' : 'aside'));
   }
-  const rows = T.dec.map(judge), bad = rows.find(r => r.v === 'leak') || rows.find(r => r.v === 'near'), name = w => (w.id ? g.players[w.id].name : 'Vous');
-  const line = R.winners.length > 1 && R.winners.every(w => w.amount === w0.amount) ? `Pot partagé : ${R.winners.map(name).join(', ')}` : `${name(w0)} ${w0.id ? 'gagne' : 'gagnez'} ${num(w0.amount)}`;
+  const rows = T.dec.map(judge), bad = rows.find(r => r.v === 'leak') || rows.find(r => r.v === 'near'), name = w => nameOf(g.players[w.id]);
+  const line = R.winners.length > 1 && R.winners.every(w => w.amount === w0.amount) ? tr(`Split pot: ${R.winners.map(name).join(', ')}`, `Pot partagé : ${R.winners.map(name).join(', ')}`) : tr(`${name(w0)} ${w0.id ? 'wins' : 'win'} ${num(w0.amount)}`, `${name(w0)} ${w0.id ? 'gagne' : 'gagnez'} ${num(w0.amount)}`);
   c.className = 'ctl fini';
   fill(c,
-    h('div.res', h('b', line), h('span', w0.hand ? w0.hand : 'Tout le monde s’est couché'), T.net ? h('em', { class: T.net > 0 ? 'plus' : 'moins' }, `${T.net > 0 ? '+' : '−'}${num(Math.abs(T.net))}`) : null),
-    rows.length ? h('button.rev', { onclick: review }, h('span.tags', rows.map(r => h('i', { class: r.v, title: TAG[r.v][1] }, TAG[r.v][0]))), h('span', bad ? bad.t : rows.length > 1 ? `${rows.length} décisions, toutes correctes.` : rows[0].t)) : null,
-    me().stack <= 0 ? h('p.soft', `Plus de jetons : la prochaine main repart avec ${num(g.startStack)}.`) : null,
-    h('div.acts3', rows.length ? h('button.btn', { onclick: review }, 'Revoir la main') : null, h('button.btn.go', { id: 'a-next', onclick: next }, 'Main suivante')));
+    h('div.res', h('b', line), h('span', winText(w0.hand) || tr('Everyone folded', 'Tout le monde s’est couché')), T.net ? h('em', { class: T.net > 0 ? 'plus' : 'moins' }, `${T.net > 0 ? '+' : '−'}${num(Math.abs(T.net))}`) : null),
+    rows.length ? h('button.rev', { onclick: review }, h('span.tags', rows.map(r => h('i', { class: r.v, title: TAG[r.v][1] }, TAG[r.v][0]))), h('span', bad ? bad.t : rows.length > 1 ? tr(`${rows.length} decisions, all correct.`, `${rows.length} décisions, toutes correctes.`) : rows[0].t)) : null,
+    me().stack <= 0 ? h('p.soft', tr(`Out of chips: the next hand starts with ${num(g.startStack)}.`, `Plus de jetons : la prochaine main repart avec ${num(g.startStack)}.`)) : null,
+    h('div.acts3', rows.length ? h('button.btn', { onclick: review }, tr('Review the hand', 'Revoir la main')) : null, h('button.btn.go', { id: 'a-next', onclick: next }, tr('Next hand', 'Main suivante'))));
   sfx(mine && T.net > 0 ? 'gagne' : T.net < -g.bb * 10 ? 'perdu' : 'poser');
   if (mine && T.net > 0) buzz([20, 30, 40]);
   // full ou mieux : les cartes cascadent
@@ -231,24 +232,24 @@ function finish() {
 }
 function next() { sfx('carte'); stop?.(); stop = null; deal(); step(); }
 
-const STREET = { preflop: 'Avant le flop', flop: 'Au flop', turn: 'À la turn', river: 'À la river' }, DID = { fold: 'vous couchez', check: 'checkez', call: 'suivez', raise: 'misez ou relancez' };
+const STREET = tr({ preflop: 'Before the flop', flop: 'On the flop', turn: 'On the turn', river: 'On the river' }, { preflop: 'Avant le flop', flop: 'Au flop', turn: 'À la turn', river: 'À la river' }), DID = tr({ fold: 'fold', check: 'check', call: 'call', raise: 'bet or raise' }, { fold: 'vous couchez', check: 'checkez', call: 'suivez', raise: 'misez ou relancez' });
 function review() {
   sfx('clic');
-  const box = dialog({ title: 'Revue de la main', w: 520, buttons: [{ t: 'Mes habitudes', keep: true, fn: habits }, { t: 'Fermer', go: true }], body: h('div.revue', T.dec.map(d => { const r = judge(d); return h('article', { class: r.v },
-    h('header', h('i.tag', { class: r.v }, TAG[r.v][1]), h('b', STREET[d.street]), h('span', `Vous ${DID[d.type]}`)), h('p', { html: `<span class="mcs">${d.cards.map(c => mini(c)).join('')}${d.board.length ? ' <u></u> ' + d.board.map(c => mini(c)).join('') : ''}</span>` }), h('p', r.t),
-    r.ch && r.v !== 'ok' ? h('a', { href: `#/learn/${r.ch}`, onclick: () => box.close() }, `Relire le chapitre ${r.ch}`) : null); }),
-    h('p.mut', 'Avant le flop, on vous compare aux pros. Après, vos chances sont estimées contre les mains que les autres pouvaient avoir, vu leurs mises.')) });
+  const box = dialog({ title: tr('Hand review', 'Revue de la main'), w: 520, buttons: [{ t: tr('My habits', 'Mes habitudes'), keep: true, fn: habits }, { t: tr('Close', 'Fermer'), go: true }], body: h('div.revue', T.dec.map(d => { const r = judge(d); return h('article', { class: r.v },
+    h('header', h('i.tag', { class: r.v }, TAG[r.v][1]), h('b', STREET[d.street]), h('span', tr(`You ${DID[d.type]}`, `Vous ${DID[d.type]}`))), h('p', { html: `<span class="mcs">${d.cards.map(c => mini(c)).join('')}${d.board.length ? ' <u></u> ' + d.board.map(c => mini(c)).join('') : ''}</span>` }), h('p', r.t),
+    r.ch && r.v !== 'ok' ? h('a', { href: `#/learn/${r.ch}`, onclick: () => box.close() }, tr(`Reread chapter ${r.ch}`, `Relire le chapitre ${r.ch}`)) : null); }),
+    h('p.mut', tr('Before the flop, you are compared with the pros. After it, your chances are estimated against the hands the others could have had, given their bets.', 'Avant le flop, on vous compare aux pros. Après, vos chances sont estimées contre les mains que les autres pouvaient avoir, vu leurs mises.'))) });
 }
-function showLog() { dialog({ title: 'Historique de la main', w: 460, buttons: [{ t: 'Fermer', go: true }], body: h('ol.log', T.g.log.map(l => h('li', { html: rich(esc(l)) }))) }); }
+function showLog() { dialog({ title: tr('Hand history', 'Historique de la main'), w: 460, buttons: [{ t: tr('Close', 'Fermer'), go: true }], body: h('ol.log', T.g.log.map(l => h('li', { html: rich(esc(logText(T.g, l))) }))) }); }
 function habits() { sfx('clic'); mySheet(T); }
 function changeTable() { sfx('clic'); tableDialog(T, (k, seats) => { setTable(k, seats); hush(); L = null; A = null; stop?.(); stop = null; step(); }); }
 
 /* ---------- Premiers pas ---------- */
 async function lesson() {
   const K = P.tuto, once = (k, t, o) => { if (K[k]) return false; K[k] = 1; saveProfile(); say(root, t, o); return true; }, g = T.g;
-  if (once('t1', ['Bonjour, je suis Trèfle, votre coach. Vos deux cartes sont en bas, et cinq cartes communes arriveront au milieu.', 'La meilleure main de cinq cartes gagne le pot. Un doute ? Appuyez sur « Conseil ».'], { mood: 'content', ok: 'Je joue' })) return;
-  if (g.street !== 'preflop' && once('t2', ['Voici le flop. Votre main actuelle est écrite à côté de vos cartes.', L.canCheck ? 'Personne n’a misé : checker est gratuit.' : 'Quelqu’un a misé. Avant de suivre, demandez-vous si vos chances valent le prix.'])) return;
-  if (g.hand >= 5) once('t3', ['Vos adversaires n’ont pas tous le même caractère. Touchez un joueur pour voir ses habitudes, et comment jouer contre lui.']);
+  if (once('t1', tr(['Hi, I am Clover, your coach. Your two cards are at the bottom, and five community cards will come in the middle.', 'The best five-card hand wins the pot. Not sure what to do? Tap “Advice”.'], ['Bonjour, je suis Trèfle, votre coach. Vos deux cartes sont en bas, et cinq cartes communes arriveront au milieu.', 'La meilleure main de cinq cartes gagne le pot. Un doute ? Appuyez sur « Conseil ».']), { mood: 'content', ok: tr('Let’s play', 'Je joue') })) return;
+  if (g.street !== 'preflop' && once('t2', [tr('Here is the flop. Your current hand is written next to your cards.', 'Voici le flop. Votre main actuelle est écrite à côté de vos cartes.'), L.canCheck ? tr('Nobody has bet: checking is free.', 'Personne n’a misé : checker est gratuit.') : tr('Someone has bet. Before calling, ask yourself whether your chances are worth the price.', 'Quelqu’un a misé. Avant de suivre, demandez-vous si vos chances valent le prix.')])) return;
+  if (g.hand >= 5) once('t3', [tr('Your opponents do not all play the same way. Tap a player to see their habits and how to play against them.', 'Vos adversaires n’ont pas tous le même caractère. Touchez un joueur pour voir ses habitudes, et comment jouer contre lui.')]);
 }
 function keys(e) {
   if (!root || document.querySelector('.veil') || e.ctrlKey || e.metaKey || e.altKey) return;

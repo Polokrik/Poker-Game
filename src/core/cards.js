@@ -1,30 +1,31 @@
 // Cartes et combinaisons. r : 0 (deux) à 12 (as). s : pique, cœur, carreau, trèfle.
+import { tr } from '../lang.js';
 export const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-export const RANK_NAMES = ['Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Valet', 'Dame', 'Roi', 'As'];
+export const RANK_NAMES = tr(['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King', 'Ace'], ['Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Valet', 'Dame', 'Roi', 'As']);
 export const SUITS = ['s', 'h', 'd', 'c'];
 export const SUIT = {
-  s: { sym: '♠', nom: 'pique', pl: 'piques', rouge: false },
-  h: { sym: '♥', nom: 'cœur', pl: 'cœurs', rouge: true },
-  d: { sym: '♦', nom: 'carreau', pl: 'carreaux', rouge: true },
-  c: { sym: '♣', nom: 'trèfle', pl: 'trèfles', rouge: false }
+  s: { sym: '♠', nom: tr('spade', 'pique'), pl: tr('spades', 'piques'), rouge: false },
+  h: { sym: '♥', nom: tr('heart', 'cœur'), pl: tr('hearts', 'cœurs'), rouge: true },
+  d: { sym: '♦', nom: tr('diamond', 'carreau'), pl: tr('diamonds', 'carreaux'), rouge: true },
+  c: { sym: '♣', nom: tr('club', 'trèfle'), pl: tr('clubs', 'trèfles'), rouge: false }
 };
 export const isFace = c => c.r >= 9 && c.r <= 11;
 export const cardPoints = c => (c.r === 12 ? 11 : c.r >= 9 ? 10 : c.r + 2);
-export const cardName = c => `${RANK_NAMES[c.r]} de ${SUIT[c.s].nom}`;
+export const cardName = c => tr(`${RANK_NAMES[c.r]} of ${SUIT[c.s].pl}`, `${RANK_NAMES[c.r]} de ${SUIT[c.s].nom}`);
 
 // Points et mult de base, puis gain par niveau. L'ordre du tableau est l'ordre de force.
 export const HANDS = [
-  { id: 'haute',    nom: 'Carte haute',   pts: 5,   mult: 1,  lp: 10, lm: 1 },
-  { id: 'paire',    nom: 'Paire',         pts: 10,  mult: 2,  lp: 15, lm: 1 },
-  { id: 'double',   nom: 'Double paire',  pts: 20,  mult: 2,  lp: 20, lm: 1 },
-  { id: 'brelan',   nom: 'Brelan',        pts: 30,  mult: 4,  lp: 20, lm: 2 },
-  { id: 'quinte',   nom: 'Quinte',        pts: 50,  mult: 6,  lp: 30, lm: 2 },
-  { id: 'couleur',  nom: 'Couleur',       pts: 55,  mult: 6,  lp: 30, lm: 2 },
-  { id: 'full',     nom: 'Full',          pts: 60,  mult: 7,  lp: 30, lm: 2 },
-  { id: 'carre',    nom: 'Carré',         pts: 80,  mult: 10,  lp: 35, lm: 3 },
-  { id: 'qflush',   nom: 'Quinte flush',  pts: 120, mult: 14, lp: 45, lm: 4 },
-  { id: 'royale',   nom: 'Quinte royale', pts: 150, mult: 18, lp: 50, lm: 5 },
-  { id: 'cinq',     nom: 'Quintuplé',     pts: 150, mult: 18, lp: 50, lm: 5, secret: true }
+  { id: 'haute',    nom: tr('High card', 'Carte haute'),   pts: 5,   mult: 1,  lp: 10, lm: 1 },
+  { id: 'paire',    nom: tr('Pair', 'Paire'),         pts: 10,  mult: 2,  lp: 15, lm: 1 },
+  { id: 'double',   nom: tr('Two pair', 'Double paire'),  pts: 20,  mult: 2,  lp: 20, lm: 1 },
+  { id: 'brelan',   nom: tr('Three of a kind', 'Brelan'),        pts: 30,  mult: 4,  lp: 20, lm: 2 },
+  { id: 'quinte',   nom: tr('Straight', 'Quinte'),        pts: 50,  mult: 6,  lp: 30, lm: 2 },
+  { id: 'couleur',  nom: tr('Flush', 'Couleur'),       pts: 55,  mult: 6,  lp: 30, lm: 2 },
+  { id: 'full',     nom: tr('Full house', 'Full'),          pts: 60,  mult: 7,  lp: 30, lm: 2 },
+  { id: 'carre',    nom: tr('Four of a kind', 'Carré'),         pts: 80,  mult: 10,  lp: 35, lm: 3 },
+  { id: 'qflush',   nom: tr('Straight flush', 'Quinte flush'),  pts: 120, mult: 14, lp: 45, lm: 4 },
+  { id: 'royale',   nom: tr('Royal flush', 'Quinte royale'), pts: 150, mult: 18, lp: 50, lm: 5 },
+  { id: 'cinq',     nom: tr('Five of a kind', 'Quintuplé'),     pts: 150, mult: 18, lp: 50, lm: 5, secret: true }
 ];
 export const HAND_INDEX = Object.fromEntries(HANDS.map((h, i) => [h.id, i]));
 

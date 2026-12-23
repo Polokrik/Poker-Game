@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hold’em Académie</title>
-<meta name="description" content="Apprendre le Texas Hold'em en jouant : une table contre cinq adversaires, un coach, un cours, des exercices, et un mode roguelike.">
+<title>Hold’em Academy</title>
+<meta name="description" content="Learn Texas Hold'em by playing: a table with five opponents, a coach, a course, drills, and a roguelike mode." data-fr="Apprendre le Texas Hold'em en jouant : une table contre cinq adversaires, un coach, un cours, des exercices, et un mode roguelike.">
 <meta name="theme-color" content="#075a27">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,16 +15,16 @@
 <link rel="stylesheet" href="css/special.css">
 </head>
 <body>
-<header id="top"><a id="brand" href="#/home" aria-label="Accueil"></a><button id="opt" class="btn quiet">Options</button></header>
-<nav id="nav" aria-label="Principal">
-  <a href="#/home" data-r="home"><i>♠</i>Jouer</a>
-  <a href="#/learn" data-r="learn"><i class="r">♥</i>Cours</a>
-  <a href="#/train" data-r="train"><i class="r">♦</i>Exercices</a>
-  <a href="#/quiz" data-r="quiz"><i>♣</i>Quiz</a>
-  <a href="#/special" data-r="special"><i class="j">★</i>Spécial</a>
+<header id="top"><a id="brand" href="#/home" aria-label="Home" data-fr-label="Accueil"></a><button id="lang" class="btn quiet" data-fr="English">Français</button><button id="opt" class="btn quiet">Options</button></header>
+<nav id="nav" aria-label="Main" data-fr-label="Principal">
+  <a href="#/home" data-r="home"><i>♠</i><span data-fr="Jouer">Play</span></a>
+  <a href="#/learn" data-r="learn"><i class="r">♥</i><span data-fr="Cours">Course</span></a>
+  <a href="#/train" data-r="train"><i class="r">♦</i><span data-fr="Exercices">Practice</span></a>
+  <a href="#/quiz" data-r="quiz"><i>♣</i><span>Quiz</span></a>
+  <a href="#/special" data-r="special"><i class="j">★</i><span data-fr="Spécial">Special</span></a>
 </nav>
 <main id="app"></main>
-<noscript>Hold’em Académie a besoin de JavaScript.</noscript>
+<noscript>Hold’em Academy needs JavaScript.</noscript>
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

@@ -1,13 +1,13 @@
 {
-  "name": "Hold'em Académie",
+  "name": "Hold'em Academy",
   "short_name": "Hold'em",
-  "description": "Apprendre le Texas Hold'em en jouant : une table, un coach, un cours et des exercices.",
+  "description": "Learn Texas Hold'em by playing: a table, a coach, a course and drills.",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0a7333",
   "theme_color": "#075a27",
-  "lang": "fr",
+  "lang": "en",
   "categories": ["games", "education"],
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },

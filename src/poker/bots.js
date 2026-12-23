@@ -2,6 +2,7 @@
 //  - avant le flop : les fréquences des pros (data.js), déformées par le caractère du joueur ;
 //  - après : le modèle appris sur Pluribus, là aussi déformé ; le semi-pro y ajoute la lecture de la main adverse ;
 //  - le pro, à deux, calcule l'équilibre du tour d'enchères (solver.js) et penche vers les défauts qu'il a observés.
+import { tr } from '../lang.js';
 import { bigPrice } from './coach.js';
 import { POST } from './data.js';
 import { context, legal, live, pot, posOf, situation } from './game.js';
@@ -11,18 +12,18 @@ import { SLOPE, solve } from './solver.js';
 
 /** pr, pc : goût pour la relance et le suivi avant le flop (1 = pro). net : 1 garde les hésitations des pros, plus haut tranche. */
 export const PROFILES = {
-  novice: { nom: 'Novice', but: 'Joue trop de mains, suit avec presque tout, relance rarement.', contre: 'Ne le bluffez pas : il suivra. Misez gros vos bonnes mains, et croyez ses rares relances.' },
-  prudent: { nom: 'Prudent', pr: 0.42, pc: 0.35, net: 2, marge: 0.08, but: 'Attend les bonnes cartes et abandonne vite.', contre: 'Volez ses blinds et ses petits pots. S’il relance ou insiste, couchez-vous.' },
-  tete: { nom: 'Tête brûlée', pr: 5, pc: 3, net: 1, marge: -0.05, but: 'Relance sans arrêt et bluffe beaucoup. Il fait craquer les joueurs timides ; un gros pot perdu l’énerve encore plus.', contre: 'Laissez-le miser à votre place : checkez vos bonnes mains et suivez plus souvent que d’habitude.' },
-  regulier: { nom: 'Régulier', pr: 0.65, pc: 0.6, net: 2, marge: 0.04, but: 'Joue peu de mains et les joue bien, mais toujours de la même façon.', contre: 'Il mise presque toujours le flop après avoir relancé, puis ralentit. Suivez un tour, reprenez le pot ensuite.' },
-  semi: { nom: 'Semi-pro', pr: 1, pc: 1, net: 1.5, marge: 0.03, but: 'Ouvre comme les pros et devine votre main d’après vos mises.', contre: 'Racontez une histoire cohérente : vos bluffs doivent ressembler à vos bonnes mains.' },
-  pro: { nom: 'Pro', pr: 1, pc: 1, net: 1.5, marge: 0.03, but: 'Dose ses bluffs par le calcul et exploite vos habitudes.', contre: 'Variez votre jeu. Si vous vous couchez trop, il bluffera ; si vous suivez trop, il ne misera que ses bonnes mains.' }
+  novice: { nom: tr('Beginner', 'Novice'), but: tr('Plays too many hands, calls with almost anything, rarely raises.', 'Joue trop de mains, suit avec presque tout, relance rarement.'), contre: tr('Do not bluff them: they will call. Bet your good hands big, and believe their rare raises.', 'Ne le bluffez pas : il suivra. Misez gros vos bonnes mains, et croyez ses rares relances.') },
+  prudent: { nom: tr('Cautious', 'Prudent'), pr: 0.42, pc: 0.35, net: 2, marge: 0.08, but: tr('Waits for good cards and gives up quickly.', 'Attend les bonnes cartes et abandonne vite.'), contre: tr('Steal their blinds and small pots. If they raise or keep betting, fold.', 'Volez ses blinds et ses petits pots. S’il relance ou insiste, couchez-vous.') },
+  tete: { nom: tr('Hothead', 'Tête brûlée'), pr: 5, pc: 3, net: 1, marge: -0.05, but: tr('Raises nonstop and bluffs a lot. Timid players crack; losing a big pot makes them even wilder.', 'Relance sans arrêt et bluffe beaucoup. Il fait craquer les joueurs timides ; un gros pot perdu l’énerve encore plus.'), contre: tr('Let them bet for you: check your good hands and call more often than usual.', 'Laissez-le miser à votre place : checkez vos bonnes mains et suivez plus souvent que d’habitude.') },
+  regulier: { nom: tr('Regular', 'Régulier'), pr: 0.65, pc: 0.6, net: 2, marge: 0.04, but: tr('Plays few hands and plays them well, but always the same way.', 'Joue peu de mains et les joue bien, mais toujours de la même façon.'), contre: tr('They almost always bet the flop after raising, then slow down. Call once, then take the pot away.', 'Il mise presque toujours le flop après avoir relancé, puis ralentit. Suivez un tour, reprenez le pot ensuite.') },
+  semi: { nom: 'Semi-pro', pr: 1, pc: 1, net: 1.5, marge: 0.03, but: tr('Opens like the pros and guesses your hand from your bets.', 'Ouvre comme les pros et devine votre main d’après vos mises.'), contre: tr('Tell a consistent story: your bluffs should look like your good hands.', 'Racontez une histoire cohérente : vos bluffs doivent ressembler à vos bonnes mains.') },
+  pro: { nom: 'Pro', pr: 1, pc: 1, net: 1.5, marge: 0.03, but: tr('Calculates how often to bluff and exploits your habits.', 'Dose ses bluffs par le calcul et exploite vos habitudes.'), contre: tr('Mix up your play. If you fold too much, they will bluff; if you call too much, they will only bet their good hands.', 'Variez votre jeu. Si vous vous couchez trop, il bluffera ; si vous suivez trop, il ne misera que ses bonnes mains.') }
 };
 export const TABLES = {
-  decouverte: { name: 'Découverte', seats: ['novice', 'novice', 'novice', 'novice', 'prudent'], but: 'Des joueurs qui suivent trop. Pour apprendre à miser vos bonnes mains.' },
-  club: { name: 'Club', seats: ['novice', 'prudent', 'tete', 'regulier', 'regulier'], but: 'Des caractères très différents, comme dans un vrai club. À vous de les reconnaître.' },
-  semi: { name: 'Semi-pro', seats: ['tete', 'regulier', 'regulier', 'semi', 'semi'], but: 'Peu d’erreurs en face. Vos propres fuites commencent à coûter.' },
-  pro: { name: 'Pro', seats: ['semi', 'semi', 'pro', 'pro', 'pro'], but: 'Ils lisent vos mises et s’adaptent à vous. Rester à l’équilibre est déjà un bon résultat.' }
+  decouverte: { name: tr('Starter', 'Découverte'), seats: ['novice', 'novice', 'novice', 'novice', 'prudent'], but: tr('Players who call too much. The place to learn to bet your good hands.', 'Des joueurs qui suivent trop. Pour apprendre à miser vos bonnes mains.') },
+  club: { name: 'Club', seats: ['novice', 'prudent', 'tete', 'regulier', 'regulier'], but: tr('Very different characters, like in a real club. It is up to you to spot them.', 'Des caractères très différents, comme dans un vrai club. À vous de les reconnaître.') },
+  semi: { name: 'Semi-pro', seats: ['tete', 'regulier', 'regulier', 'semi', 'semi'], but: tr('Few mistakes on the other side. Your own leaks start to cost you.', 'Peu d’erreurs en face. Vos propres fuites commencent à coûter.') },
+  pro: { name: 'Pro', seats: ['semi', 'semi', 'pro', 'pro', 'pro'], but: tr('They read your bets and adapt to you. Breaking even is already a good result.', 'Ils lisent vos mises et s’adaptent à vous. Rester à l’équilibre est déjà un bon résultat.') }
 };
 
 const R = () => Math.random(), idsOf = p => p.cards.map(idOf);

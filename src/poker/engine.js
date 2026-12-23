@@ -1,8 +1,10 @@
 // Texas Hold'em : évaluation des mains et équité par tirages aléatoires. Aucune dépendance au DOM.
+import { tr } from '../lang.js';
+
 export const RANKS = '23456789TJQKA';
 export const SUITS = ['s', 'h', 'd', 'c'];
 export const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
-export const HAND_NAMES = ['Carte haute', 'Paire', 'Double paire', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
+// De la catégorie 0 à la catégorie 8 : carte haute, paire, double paire, brelan, quinte, couleur, full, carré, quinte flush.
 
 export const fullDeck = () => SUITS.flatMap(s => Array.from({ length: 13 }, (_, r) => ({ r, s })));
 export const cardKey = c => RANKS[c.r] + c.s;
@@ -18,7 +20,7 @@ const top = (m, n, v = 0) => { for (let r = 12; n > 0; r--) if (r < 0) { v <<= 4
 
 /**
  * Force de la meilleure main de 5 cartes parmi 1 à 7, sous forme d'un entier : la plus grande valeur gagne.
- * Bits 20 et plus : la catégorie (index de HAND_NAMES) ; puis cinq rangs de quatre bits pour départager.
+ * Bits 20 et plus : la catégorie (0 à 8, voir plus haut) ; puis cinq rangs de quatre bits pour départager.
  */
 export function score(cards) {
   cnt.fill(0); sm[0] = sm[1] = sm[2] = sm[3] = 0;
@@ -56,15 +58,16 @@ export function bestFive(cards) {
   return pick;
 }
 
-const ONE = ['deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'valet', 'dame', 'roi', 'as'];
+const ONE = tr(['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'], ['deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'valet', 'dame', 'roi', 'as']);
+const cap = t => t[0].toUpperCase() + t.slice(1), PLUR = r => ONE[r] + (r === 4 ? 'es' : 's');
 const PL = r => (r < 9 ? ONE[r] : r === 12 ? 'as' : ONE[r] + 's');
 const de = r => (r === 12 ? 'd’as' : `de ${PL(r)}`), au = r => (r === 12 ? 'à l’as' : r === 10 ? 'à la dame' : `au ${ONE[r]}`);
-/** « Paire de rois », « Full aux as par les dix »… */
-export function handText(v) {
-  const c = v >> 20, a = v >> 16 & 15, b = v >> 12 & 15;
-  return [`Hauteur ${ONE[a]}`, `Paire ${de(a)}`, `Double paire, ${PL(a)} et ${PL(b)}`, `Brelan ${de(a)}`, `Quinte ${au(a)}`, `Couleur ${au(a)}`,
-    `Full aux ${PL(a)} par les ${PL(b)}`, `Carré ${de(a)}`, a === 12 ? 'Quinte flush royale' : `Quinte flush ${au(a)}`][c];
-}
+/** « Pair of kings », « Full house, aces over tens » ; « Paire de rois », « Full aux as par les dix ». */
+export const handText = v => tr(english, french)(v >> 20, v >> 16 & 15, v >> 12 & 15);
+const english = (c, a, b) => [`${cap(ONE[a])} high`, `Pair of ${PLUR(a)}`, `Two pair, ${PLUR(a)} and ${PLUR(b)}`, `Three of a kind, ${PLUR(a)}`, `Straight, ${ONE[a]} high`, `Flush, ${ONE[a]} high`,
+  `Full house, ${PLUR(a)} over ${PLUR(b)}`, `Four of a kind, ${PLUR(a)}`, a === 12 ? 'Royal flush' : `Straight flush, ${ONE[a]} high`][c];
+const french = (c, a, b) => [`Hauteur ${ONE[a]}`, `Paire ${de(a)}`, `Double paire, ${PL(a)} et ${PL(b)}`, `Brelan ${de(a)}`, `Quinte ${au(a)}`, `Couleur ${au(a)}`,
+  `Full aux ${PL(a)} par les ${PL(b)}`, `Carré ${de(a)}`, a === 12 ? 'Quinte flush royale' : `Quinte flush ${au(a)}`][c];
 
 /* ---------- Équité ---------- */
 /** Équité de `hero` contre `opps` mains aléatoires, avec un board de 0 à 5 cartes. */

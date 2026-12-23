@@ -1,4 +1,5 @@
 // L'accueil : la main qui vous attend à la table, et les quatre piles de votre progression.
+import { tr } from '../lang.js';
 import { TABLES } from '../poker/bots.js';
 import { POS_NAMES, posOf } from '../poker/game.js';
 import { chip } from './art.js';
@@ -22,17 +23,17 @@ export function homeView(app) {
   store.set('piles', P.map(p => p.v));
   app.append(h('div.home',
     h('section.next', { 'aria-label': 'Table' },
-      h('a.two', { href: '#/play', 'aria-label': 'Ouvrir la table' }, me.cards.map((c, i) => h('span.card.deal', { html: faceSVG(c), style: { '--d': i * 90 + 'ms' } }))),
-      h('div.what', h('h1', started ? 'Main en cours' : 'Votre main'),
-        h('p', `${POS_NAMES[posOf(g, me)]}, ${num(me.stack + me.total)} jetons.`), seg,
-        h('p.but', TABLES[table]?.but || 'Table sur mesure, avec les adversaires que vous avez choisis.'),
-        h('a.btn.go.big', { href: '#/play' }, started ? 'Reprendre la main' : 'Jouer cette main'),
-        st.hands ? h('p.soft', `${st.hands} main${st.hands > 1 ? 's' : ''} · ${st.net >= 0 ? '+' : '−'}${num(Math.abs(st.net))} jetons${total ? ` · ${Math.round(st.ok / total * 100)} % de décisions correctes` : ''}`) : null)),
-    h('section.path', { 'aria-label': 'Progression' }, h('h2', 'Votre progression'),
-      h('div.piles', P.map((p, i) => h('a', { href: p.to, title: p.aide, 'aria-label': `${p.nom} : ${p.v} sur 13. ${p.aide}` },
+      h('a.two', { href: '#/play', 'aria-label': tr('Open the table', 'Ouvrir la table') }, me.cards.map((c, i) => h('span.card.deal', { html: faceSVG(c), style: { '--d': i * 90 + 'ms' } }))),
+      h('div.what', h('h1', tr(started ? 'Hand in progress' : 'Your hand', started ? 'Main en cours' : 'Votre main')),
+        h('p', tr(`${POS_NAMES[posOf(g, me)]}, ${num(me.stack + me.total)} chips.`, `${POS_NAMES[posOf(g, me)]}, ${num(me.stack + me.total)} jetons.`)), seg,
+        h('p.but', TABLES[table]?.but || tr('Custom table, with the opponents you picked.', 'Table sur mesure, avec les adversaires que vous avez choisis.')),
+        h('a.btn.go.big', { href: '#/play' }, tr(started ? 'Resume the hand' : 'Play this hand', started ? 'Reprendre la main' : 'Jouer cette main')),
+        st.hands ? h('p.soft', tr(`${st.hands} hand${st.hands > 1 ? 's' : ''} · ${st.net >= 0 ? '+' : '−'}${num(Math.abs(st.net))} chips${total ? ` · ${Math.round(st.ok / total * 100)}% good decisions` : ''}`, `${st.hands} main${st.hands > 1 ? 's' : ''} · ${st.net >= 0 ? '+' : '−'}${num(Math.abs(st.net))} jetons${total ? ` · ${Math.round(st.ok / total * 100)} % de décisions correctes` : ''}`)) : null)),
+    h('section.path', { 'aria-label': tr('Progress', 'Progression') }, h('h2', tr('Your progress', 'Votre progression')),
+      h('div.piles', P.map((p, i) => h('a', { href: p.to, title: p.aide, 'aria-label': tr(`${p.nom}: ${p.v} of 13. ${p.aide}`, `${p.nom} : ${p.v} sur 13. ${p.aide}`) },
         h('span.card', { class: p.v > (old[i] || 0) ? 'land' : '', html: p.v ? faceSVG({ r: pileRank(p.v), s: p.s }) : slotSVG(p.s) }), h('b', p.nom)))),
-      h('a.todo', { href: todo.to }, h('span', h('small', 'Pour continuer'), h('b', todo.t)), h('span.btn', todo.b))),
-    h('a.extra', { href: '#/special' }, h('span', { html: chip(52) }), h('span', h('b', 'Mode spécial : Carte mère'), h('small', 'Un roguelike de poker : des scores, des extensions, des virus.')))));
+      h('a.todo', { href: todo.to }, h('span', h('small', tr('Next step', 'Pour continuer')), h('b', todo.t)), h('span.btn', todo.b))),
+    h('a.extra', { href: '#/special' }, h('span', { html: chip(52) }), h('span', h('b', tr('Special mode: Motherboard', 'Mode spécial : Carte mère')), h('small', tr('A poker roguelike: scores, add-ons, viruses.', 'Un roguelike de poker : des scores, des extensions, des virus.'))))));
 
   // les quatre rois sont posés : la partie de solitaire est gagnée
   if (P.every(p => p.v === 13) && !store.get('fini', false)) { store.set('fini', true); const stop = cascade(); setTimeout(() => addEventListener('pointerdown', stop, { once: true })); return stop; }

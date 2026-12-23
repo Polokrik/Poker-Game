@@ -1,8 +1,10 @@
-# Hold'em Académie
+# Hold'em Academy / Hold'em Académie
+
+*Learn Texas Hold'em by playing it: a table with five opponents who each have their own style, a coach, a review of your decisions after every hand, a short course, drills, and a poker roguelike. Free, no ads, play chips only. The app is in English by default; French is one tap away. The rest of this file is in French.*
 
 Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique, une revue de vos décisions après chaque main, un cours court et des exercices.
 
-**Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne)
+**Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « Français » en haut de page ou dans les options.
 
 - **Table** : quatre niveaux (Découverte, Club, Semi-pro, Pro) ou vos cinq adversaires au choix. Touchez un joueur pour voir ses habitudes et deviner son profil.
 - **Cours** : six chapitres et les grands coups de l'histoire du poker.
@@ -47,13 +49,17 @@ npm install
 npm start            # http://localhost:8080
 npm test             # règles, adversaires, coach, cours, mode spécial
 npm run build        # www/ : le site
-npm run test:ui      # parties jouées au clic sur 4 écrans, à partir de www/ (demande Playwright)
+npm run test:ui      # parties jouées au clic sur 4 écrans, à partir de www/ (demande Playwright) ; LANGUE=fr pour le français
 npm run bots 6000 novice,prudent,tete,regulier,semi,pro -- --vite   # mesure le niveau des adversaires
 npm run simulate 40 standard 0                                      # équilibrage du mode spécial
 node scripts/entrainer-bots.mjs <phh-dataset/data/pluribus>         # refait src/poker/data.js
 node scripts/icones.cjs                                             # refait les icônes
 ```
-Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. Ni l'un ni l'autre ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés. Chaque push sur `main` lance les tests, puis publie le site.
+Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. Ni l'un ni l'autre ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés.
+
+**Langues.** Chaque texte s'écrit sur place dans les deux langues, `tr('English', 'français')` (`src/lang.js`) ; le cours et le quiz ont un fichier par langue (`content.en.js`, `content.fr.js`). La langue est lue au chargement, donc en changer recharge la page. Les parties sauvegardées ne contiennent que des codes : une main commencée dans une langue continue dans l'autre. `tests/lang.test.mjs` vérifie qu'il ne reste pas de français dans la version anglaise et que les deux cours disent les mêmes chiffres.
+
+Chaque push sur `main` lance les tests, puis publie le site.
 
 ## Application Android
 ```bash
@@ -82,7 +88,8 @@ Sur le site, il n'y a pas de paiement : la clé de test `TREFLE-2001` ouvre la v
 - Le coach estime vos chances d'après les mises des autres. Mesuré sur 9 000 mains, il se trompe de 3 points en moyenne, et jusqu'à 8 points contre les joueurs qui bluffent beaucoup.
 - L'équilibrage du mode spécial est mesuré par un joueur automatique : environ 37 % de victoires en Normal, 19 % en Expert, 3 % pour qui achète au hasard.
 - L'achat intégré n'a jamais été exécuté contre un vrai store, et l'APK n'a pas été essayé sur un téléphone.
-- Les noms « Hold'em Académie » et « Carte mère » n'ont pas été vérifiés auprès des stores ni des marques.
+- La version anglaise n'a pas été relue par une personne de langue maternelle anglaise.
+- Les noms « Hold'em Academy », « Hold'em Académie », « Motherboard » et « Carte mère » n'ont pas été vérifiés auprès des stores ni des marques.
 
 ## Crédits
 Mains de Pluribus : [phh-dataset](https://github.com/uoftcprg/phh-dataset) (licence MIT, Universal, Open, Free, and Transparent Computer Poker Research Group), d'après N. Brown et T. Sandholm, *Superhuman AI for multiplayer poker*, Science, 2019. Icônes : [Tango Desktop Project](http://tango.freedesktop.org/) (domaine public). Polices : Istok Web et Besley (SIL OFL 1.1, voir `assets/fonts/LICENCES.txt`). Cartes, sons et musique : faits pour le jeu. Projet indépendant, sans lien avec Microsoft ni avec les auteurs de Balatro. Code sous licence MIT.

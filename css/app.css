@@ -41,7 +41,7 @@ small{font-size:14px}
 
 /* En-tête et navigation */
 #top{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;height:calc(54px + var(--sat));padding:var(--sat) 8px 0 14px;background:var(--felt-2)}
-#brand{display:flex;align-items:center;gap:9px;font:700 18px/1 var(--title);text-decoration:none}
+#brand{margin-right:auto;display:flex;align-items:center;gap:9px;font:700 18px/1 var(--title);text-decoration:none}
 #brand svg{display:block}
 #nav{position:fixed;inset:auto 0 0;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--nav) + var(--sab));padding:0 4px var(--sab);background:var(--felt-2);border-top:1px solid var(--hair)}
 #nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:5px;border-radius:7px 7px 0 0;border:1px solid transparent;border-bottom:0;text-decoration:none;font-size:13px;line-height:1;color:#ffffffe0}
@@ -85,8 +85,8 @@ small{font-size:14px}
 @media (max-width:389px){.next h1{font-size:25px}.seg button{padding-inline:6px!important;font-size:15px}}
 /* téléphone couché : la navigation remonte, l'accueil passe à deux colonnes */
 @media (orientation:landscape) and (max-height:520px) and (max-width:899px){
-  body{padding-bottom:0}#top{height:46px;padding:0 8px}#brand span{display:none}
-  #nav{position:absolute;inset:0 88px auto 50px;height:46px;padding:0;background:none;border:0}#nav a{flex-direction:row;gap:6px;margin-top:6px;font-size:14px}#nav i{font-size:17px}
+  body{padding-bottom:0}#top{height:46px;padding:0 8px}#brand span,#lang{display:none}
+  #nav{position:absolute;inset:0 104px auto 50px;height:46px;padding:0;background:none;border:0}#nav a{flex-direction:row;gap:6px;margin-top:6px;font-size:14px}#nav i{font-size:17px}
   .home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;align-items:center}.extra{grid-column:1/-1}.two .card{width:82px}.next h1{font-size:23px}.next{gap:10px 14px}.next p{font-size:14.5px}.seg button{padding-inline:4px;font-size:14px}.piles .card{max-width:66px}.path h2{font-size:18px}
 }
 

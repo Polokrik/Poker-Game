@@ -1,16 +1,19 @@
 // Moteur de partie Texas Hold'em à 6 joueurs (cash game, rebuy automatique des bots).
 // Aucune dépendance au DOM : testable sous Node.
+import { tr } from '../lang.js';
 import { cardKey, fullDeck, handText, score, shuffle } from './engine.js';
 import { sitOf } from './model.js';
 import { newStats } from './reads.js';
 
 const POS_BY_OFFSET = ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO'];
-export const POS_NAMES = { BTN: 'Bouton', SB: 'Petite blind', BB: 'Grosse blind', UTG: 'Premier à parler', MP: 'Milieu', CO: 'Avant le bouton' };
+export const POS_NAMES = tr(
+  { BTN: 'Button', SB: 'Small blind', BB: 'Big blind', UTG: 'Under the gun', MP: 'Middle position', CO: 'Cutoff' },
+  { BTN: 'Bouton', SB: 'Petite blind', BB: 'Grosse blind', UTG: 'Premier à parler', MP: 'Milieu', CO: 'Avant le bouton' });
 const BOT_NAMES = ['Alice', 'Bruno', 'Chloé', 'Dan', 'Eva'];
 
 /** types : le profil des cinq adversaires, dans l'ordre des places (voir PROFILES dans bots.js). */
 export function newGame(types = [], stack = 2000, bb = 20) {
-  const players = [{ id: 0, name: 'Vous', human: true }].concat(
+  const players = [{ id: 0, name: '', human: true }].concat(
     BOT_NAMES.map((n, i) => ({ id: i + 1, name: n, human: false, type: types[i] || 'novice' })));
   players.forEach(p => { p.stack = stack; p.cards = []; p.bet = 0; p.total = 0; p.folded = false; p.allin = false; p.acted = false; });
   return { bb, sb: bb / 2, startStack: stack, players, button: Math.floor(Math.random() * 6), hand: 0, board: [], street: 'idle', over: true, log: [], currentBet: 0, minRaise: bb, toAct: -1, result: null, hist: [], stats: players.map(newStats) };
@@ -22,9 +25,30 @@ export const pot = g => g.players.reduce((s, p) => s + p.total, 0);
 export const live = g => g.players.filter(p => !p.folded);
 const canAct = g => g.players.filter(p => !p.folded && !p.allin);
 
-const say = (g, msg) => { g.log.push(msg); };
-/** Accorde le verbe : « Alice suit », « Vous suivez ». */
-const does = (p, lui, vous) => `${p.name} ${p.human ? vous : lui}`;
+/* ---------- Ce qui s'est passé, en mots ----------
+   La partie ne garde que des codes (p.last, g.log, la valeur des mains) : elle se relit dans les deux langues. */
+const say = (g, ...e) => { g.log.push(e); };
+export const nameOf = p => (p.human ? tr('You', 'Vous') : p.name);
+const DID = tr({ fold: 'Folded', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All-in' }, { fold: 'Couché', check: 'Check', call: 'Suit', bet: 'Mise', raise: 'Relance', allin: 'Tapis' });
+export const lastText = p => DID[p.last] ?? p.last.replace(/ \d+$/, ''); // du texte : sauvegarde de la version 2.0
+export const winText = hand => (typeof hand === 'number' ? handText(hand) : hand); // du texte : sauvegarde de la version 2.0
+/** Une ligne du journal. Le verbe s'accorde : « Alice calls », « You call ». */
+export function logText(g, e) {
+  if (typeof e === 'string') return e;
+  const [k, i, n, x, y] = e, p = g.players[i], who = (they, you, il, vous) => `${nameOf(p)} ${p.human ? tr(you, vous) : tr(they, il)}`, all = x ? tr(' (all-in)', ' (tapis)') : '';
+  switch (k) {
+    case 'blinds': { const o = g.players[x], bb = o.human ? tr('you', 'vous') : o.name; return who('posts', 'post', 'poste', 'postez') + tr(` the small blind (${n}), ${bb} the big blind (${y}).`, ` la petite blind (${n}), ${bb} la grosse (${y}).`); }
+    case 'board': return `${['Flop', 'Turn', 'River'][i]}${tr(':', ' :')} ${n.map(c => `[${c}]`).join(' ')}`;
+    case 'fold': return who('folds', 'fold', 'se couche', 'vous couchez') + '.';
+    case 'check': return who('checks', 'check', 'checke', 'checkez') + '.';
+    case 'call': return `${who('calls', 'call', 'suit', 'suivez')} ${n}${all}.`;
+    case 'bet': return `${who('bets', 'bet', 'mise', 'misez')} ${n}${all}.`;
+    case 'raise': return `${who('raises to', 'raise to', 'relance à', 'relancez à')} ${n}${all}.`;
+    case 'back': return `${who('takes back', 'take back', 'reprend', 'reprenez')} ${n}${tr(', which nobody called.', ', que personne n’a suivi.')}`;
+    case 'steal': return `${who('wins', 'win', 'remporte', 'remportez')} ${n}${tr(' without a showdown.', ' sans abattage.')}`;
+    case 'win': return `${who('wins', 'win', 'gagne', 'gagnez')} ${n}${tr(':', ' :')} ${handText(x).toLowerCase()}.`;
+  }
+}
 
 function post(g, p, amt) {
   amt = Math.min(amt, p.stack);
@@ -46,7 +70,7 @@ export function startHand(g, deck = shuffle(fullDeck())) {
   g.street = 'preflop';
   const sb = seatAt(g, g.button + 1), bb = seatAt(g, g.button + 2);
   post(g, sb, g.sb); post(g, bb, g.bb);
-  say(g, `${does(sb, 'poste', 'postez')} la petite blind (${sb.bet}), ${bb.human ? 'vous' : bb.name} la grosse (${bb.bet}).`);
+  say(g, 'blinds', sb.id, sb.bet, bb.id, bb.bet);
   for (let r = 0; r < 2; r++) for (let i = 1; i <= 6; i++) seatAt(g, g.button + i).cards.push(g.deck.pop());
   g.players.forEach(p => p.cards.sort((a, b) => b.r - a.r));
   g.currentBet = g.bb; g.minRaise = g.bb; g.raises = 0;
@@ -66,29 +90,29 @@ export function legal(g, p) {
 
 // type: 'fold' | 'check' | 'call' | 'raise' (amount = montant total de la mise sur ce tour)
 export function act(g, p, type, amount) {
-  if (g.over || g.toAct !== p.id) throw new Error('Pas votre tour');
+  if (g.over || g.toAct !== p.id) throw new Error('act: not this player’s turn');
   const L = legal(g, p);
   if (type === 'check' && !L.canCheck) type = 'call';
   if (type === 'raise' && !L.canRaise) type = L.canCheck ? 'check' : 'call';
   if (type === 'call' && L.toCall === 0) type = 'check';
   record(g, p, type, amount, L);
-  if (type === 'fold') { p.folded = true; p.last = 'Couché'; say(g, `${does(p, 'se couche', 'vous couchez')}.`); }
-  else if (type === 'check') { p.last = 'Check'; say(g, `${does(p, 'checke', 'checkez')}.`); }
+  if (type === 'fold') { p.folded = true; p.last = 'fold'; say(g, 'fold', p.id); }
+  else if (type === 'check') { p.last = 'check'; say(g, 'check', p.id); }
   else if (type === 'call') {
     const paid = post(g, p, L.toCall);
-    p.last = p.allin ? 'Tapis' : `Suit ${paid}`;
-    say(g, `${does(p, 'suit', 'suivez')} ${paid}${p.allin ? ' (tapis)' : ''}.`);
+    p.last = p.allin ? 'allin' : 'call';
+    say(g, 'call', p.id, paid, p.allin);
   } else if (type === 'raise') {
     let to = Math.max(L.minTo, Math.min(Math.round(amount), L.maxTo));
     const size = to - g.currentBet;
-    const verb = g.currentBet === 0 ? ['mise', 'misez'] : ['relance à', 'relancez à'];
+    const verb = g.currentBet === 0 ? 'bet' : 'raise';
     post(g, p, to - p.bet); g.raises++;
-    p.last = p.allin ? 'Tapis' : `${g.currentBet === 0 ? 'Mise' : 'Relance'} ${to}`;
+    p.last = p.allin ? 'allin' : verb;
     const full = size >= g.minRaise;
     if (full) g.minRaise = size;
     g.currentBet = Math.max(g.currentBet, p.bet);
     g.players.forEach(o => { if (o !== p && !o.folded && !o.allin && (full || o.bet < g.currentBet)) o.acted = false; });
-    say(g, `${does(p, ...verb)} ${p.bet}${p.allin ? ' (tapis)' : ''}.`);
+    say(g, verb, p.id, p.bet, p.allin);
   }
   p.acted = true;
   g.trail = { id: p.id, last: p.last, bet: p.bet }; // ce que l’écran montre avant de ramasser les mises
@@ -144,7 +168,7 @@ function advance(g, last) {
     g.street = next;
     const n = next === 'flop' ? 3 : 1;
     for (let i = 0; i < n; i++) g.board.push(g.deck.pop());
-    say(g, `${{ flop: 'Flop', turn: 'Turn', river: 'River' }[next]} : ${g.board.map(c => `[${cardKey(c)}]`).join(' ')}`);
+    say(g, 'board', g.board.length - 3, g.board.map(cardKey));
     if (canAct(g).length >= 2) {
       g.toAct = -1;
       const start = g.button;
@@ -172,7 +196,7 @@ function refund(g) {
   const [a, b] = g.players.slice().sort((x, y) => y.total - x.total), extra = a.total - b.total;
   if (extra <= 0 || a.folded) return;
   a.stack += extra; a.total -= extra;
-  if (g.street !== 'preflop' || extra > g.bb) say(g, `${does(a, 'reprend', 'reprenez')} ${extra}, que personne n’a suivi.`);
+  if (g.street !== 'preflop' || extra > g.bb) say(g, 'back', a.id, extra);
 }
 
 function finishUncontested(g) {
@@ -182,7 +206,7 @@ function finishUncontested(g) {
   g.players.forEach(p => { p.bet = 0; });
   g.over = true; g.street = 'done'; g.toAct = -1;
   g.result = { showdown: false, winners: [{ id: w.id, amount, hand: null }], pots: [amount] };
-  say(g, `${does(w, 'remporte', 'remportez')} ${amount} sans abattage.`);
+  say(g, 'steal', w.id, amount);
   return 'over';
 }
 
@@ -204,9 +228,9 @@ function showdown(g) {
     ws.forEach(p => { const extra = rest > 0 ? 1 : 0; rest -= extra; won[p.id] = (won[p.id] || 0) + share + extra; });
   }
   g.players.forEach(p => { p.bet = 0; });
-  const winners = Object.entries(won).map(([id, amount]) => ({ id: +id, amount, hand: handText(vals[id]) }));
-  winners.forEach(w => { g.players[w.id].stack += w.amount; say(g, `${does(g.players[w.id], 'gagne', 'gagnez')} ${w.amount} : ${w.hand.toLowerCase()}.`); });
+  const winners = Object.entries(won).map(([id, amount]) => ({ id: +id, amount, hand: vals[id] }));
+  winners.forEach(w => { g.players[w.id].stack += w.amount; say(g, 'win', w.id, w.amount, w.hand); });
   g.over = true; g.street = 'done'; g.toAct = -1;
-  g.result = { showdown: true, winners, pots: pots.map(p => p.amount), hands: Object.fromEntries(contenders.map(p => [p.id, handText(vals[p.id])])) };
+  g.result = { showdown: true, winners, pots: pots.map(p => p.amount), hands: Object.fromEntries(contenders.map(p => [p.id, vals[p.id]])) };
   return 'over';
 }

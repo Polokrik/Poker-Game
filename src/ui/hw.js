@@ -1,4 +1,5 @@
 // Le matériel : carte mère, emplacements, processeur, compteurs, cartes à jouer.
+import { tr } from '../lang.js';
 import { HANDS, cardName } from '../core/cards.js';
 import { EXTS, RARITY, extDesc, fmtX, sellPrice } from '../core/extensions.js';
 import { FILES, VIRUSES } from '../core/items.js';
@@ -49,7 +50,7 @@ export function pcb(run, refresh) {
   const n = Math.max(run.slots, run.exts.length);
   const slots = Array.from({ length: n }, (_, i) => {
     const e = run.exts[i];
-    if (!e) return h('div.slot.vide', { 'aria-label': 'Emplacement libre' }, h('i'));
+    if (!e) return h('div.slot.vide', { 'aria-label': tr('Empty slot', 'Emplacement libre') }, h('i'));
     const d = EXTS[e.id];
     return h('button.slot.plein', { class: 'r' + d.rar + (e.off ? ' off' : ''), 'aria-label': d.nom, onclick: ev => { sfx('clic'); extTip(ev.currentTarget, run, e, refresh); } },
       icon(d.icon, 30), h('span', d.nom));
@@ -61,9 +62,9 @@ export function pcb(run, refresh) {
 export function extTip(anchor, run, e, refresh) {
   const d = EXTS[e.id], i = run.exts.indexOf(e), locked = !refresh;
   const mv = dir => () => { moveExt(run, e.uid, dir); refresh(); };
-  tip(anchor, [h('h4', d.nom), h('p', extDesc(e) + '.'), h('p.mut', RARITY[d.rar].nom + (e.off ? ' · débranchée par le ver' : ''))], locked ? [] : [
-    { t: '◀', label: 'Déplacer à gauche', off: i === 0, fn: mv(-1) }, { t: '▶', label: 'Déplacer à droite', off: i === run.exts.length - 1, fn: mv(1) },
-    { t: `Vendre ${sellPrice(e)} Ko`, fn: () => { sfx('achat'); sellExt(run, e.uid); refresh(); } }]);
+  tip(anchor, [h('h4', d.nom), h('p', extDesc(e) + '.'), h('p.mut', RARITY[d.rar].nom + (e.off ? tr(' · unplugged by the worm', ' · débranchée par le ver') : ''))], locked ? [] : [
+    { t: '◀', label: tr('Move left', 'Déplacer à gauche'), off: i === 0, fn: mv(-1) }, { t: '▶', label: tr('Move right', 'Déplacer à droite'), off: i === run.exts.length - 1, fn: mv(1) },
+    { t: tr(`Sell for ${sellPrice(e)} KB`, `Vendre ${sellPrice(e)} Ko`), fn: () => { sfx('achat'); sellExt(run, e.uid); refresh(); } }]);
 }
 export function lightSlot(root, i, txt, kind) {
   const s = $$('.slot', root)[i], w = $(`.wires path[data-i="${i}"]`, root);

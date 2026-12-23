@@ -1,4 +1,5 @@
 // Dialogues, messages brefs et infobulles : des cartes blanches posées sur le tapis.
+import { tr } from '../lang.js';
 import { $, h, icon } from './dom.js';
 import { sfx } from './sfx.js';
 
@@ -12,7 +13,7 @@ export function dialog({ title, body, buttons = [{ t: 'OK', v: true, go: true }]
     document.addEventListener('keydown', key);
     veil.addEventListener('pointerdown', e => { if (e.target === veil && closable) done(null); });
     const el = h('section.dlg.pop', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: w ? { width: `min(${w}px,calc(100vw - 20px))` } : {} },
-      h('header', h('h2', title), closable && h('button.x', { onclick: () => { sfx('clic'); done(null); }, 'aria-label': 'Fermer' }, '×')),
+      h('header', h('h2', title), closable && h('button.x', { onclick: () => { sfx('clic'); done(null); }, 'aria-label': tr('Close', 'Fermer') }, '×')),
       h('div.body', body),
       buttons.length ? h('footer', buttons.map(b => h('button.btn', { class: b.go ? 'go' : '', disabled: b.off, onclick: () => { sfx('clic'); if (b.keep) b.fn?.(done); else done(b.v); } }, b.t))) : null);
     veil.append(el); document.body.append(veil);

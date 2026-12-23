@@ -1,3 +1,4 @@
+import './fr.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/poker/engine.js';

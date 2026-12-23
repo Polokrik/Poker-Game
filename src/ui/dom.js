@@ -1,3 +1,5 @@
+import { dot, tr } from '../lang.js';
+
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -22,12 +24,12 @@ export function h(tag, props, ...kids) {
 export const fill = (el, ...kids) => { el.replaceChildren(...kids.flat(3).filter(k => k != null && k !== false)); return el; };
 export const icon = (name, size = 32) => h('img.ico', { src: `assets/icons/${name}.webp`, width: size, height: size, alt: '', draggable: 'false' });
 
-const FR = new Intl.NumberFormat('fr-FR');
+const NF = new Intl.NumberFormat(tr('en-US', 'fr-FR')), UNITS = tr([[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M']], [[1e15, ' P'], [1e12, ' T'], [1e9, ' G'], [1e6, ' M']]);
 export function num(n) {
   n = Math.floor(n);
-  if (n < 1e7) return FR.format(n).replace(/\s/g, '\u00a0');
-  const u = [[1e15, 'P'], [1e12, 'T'], [1e9, 'G'], [1e6, 'M']].find(([k]) => n >= k);
-  return u ? (n / u[0]).toFixed(n / u[0] < 100 ? 1 : 0).replace('.', ',') + ' ' + u[1] : FR.format(n);
+  if (n < 1e7) return NF.format(n).replace(/\s/g, '\u00a0');
+  const u = UNITS.find(([k]) => n >= k);
+  return dot((n / u[0]).toFixed(n / u[0] < 100 ? 1 : 0)) + u[1];
 }
 export const dec = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
 export const wait = ms => new Promise(r => setTimeout(r, ms));

@@ -187,13 +187,13 @@ export function showdown(run, ids) {
 }
 
 function clearLevel(run) {
-  const gains = [{ txt: `${LEVELS[run.level].nom} nettoyé`, ko: LEVELS[run.level].gain }];
-  if (run.hands > 0) gains.push({ txt: `${run.hands} main${run.hands > 1 ? 's' : ''} non jouée${run.hands > 1 ? 's' : ''}`, ko: run.hands });
+  const gains = [{ k: 'level', i: run.level, ko: LEVELS[run.level].gain }];
+  if (run.hands > 0) gains.push({ k: 'hands', n: run.hands, ko: run.hands });
   const interest = Math.min(run.cap, Math.floor(run.ko / 5));
-  if (interest > 0) gains.push({ txt: 'Intérêts (1 par tranche de 5 Ko)', ko: interest });
-  for (const e of run.exts) { const g = EXTS[e.id].end?.(run, e); if (g) gains.push({ txt: EXTS[e.id].nom, ko: g }); }
+  if (interest > 0) gains.push({ k: 'interest', ko: interest });
+  for (const e of run.exts) { const g = EXTS[e.id].end?.(run, e); if (g) gains.push({ k: 'ext', id: e.id, ko: g }); }
   const crashed = run.exts.filter(e => e.id === 'beta' && next(run, 'effets') < 1 / 6);
-  if (crashed.length) { run.exts = run.exts.filter(e => !crashed.includes(e)); gains.push({ txt: 'La version bêta a planté', ko: 0 }); }
+  if (crashed.length) { run.exts = run.exts.filter(e => !crashed.includes(e)); gains.push({ k: 'beta', ko: 0 }); }
   run.exts.forEach(e => { delete e.off; });
   run.ko += gains.reduce((s, g) => s + g.ko, 0);
   run.virusOn = false; run.hole = []; run.board = []; run.draw = []; run.pile = [];

@@ -1,9 +1,12 @@
 // Parties complètes jouées au clic dans un vrai navigateur, sur quatre écrans. Demande Playwright.
 // Usage : node tests/ui.cjs [dossier] [secondes] [table|special]   (par défaut : www, 30 secondes, les deux)
+// LANGUE=fr joue en français ; sans elle, en anglais, et aucun texte français ne doit apparaître.
 // Vérifie qu'aucune erreur ne survient, que rien ne déborde, et qu'un rechargement reprend la partie à l'identique.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const DIR = path.resolve(process.argv[2] || 'www'), BUDGET = (+process.argv[3] || 30) * 1000, ONLY = process.argv[4];
+const FR = process.env.LANGUE === 'fr', TITRES = FR ? ['Partie gagnée', 'Partie perdue', 'Sur mesure'] : ['Run won', 'Run lost', 'Custom'];
+const FRANCAIS = /[àâçèêëîïôûùœÀÉÈÊ«»]|[ \u00a0][:;?!%](\s|$)|\d,\d(?!\d\d)|\b(le|la|les|des|une|vous|votre|vos|avec|pour|dans|est|sont|carte|cartes|niveau|partie|jeu|mise|Ko)\b/m;
 const SHOTS = process.env.SHOTS || require('os').tmpdir();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((q, r) => {
@@ -19,7 +22,7 @@ const T = { timeout: 3000 };
 /** Une page prête à jouer, qui note toutes les erreurs dans `errs`. */
 async function open(browser, [, width, height, mobile]) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, locale: 'fr-FR', reducedMotion: 'reduce' });
-  await ctx.addInitScript(p => { if (!localStorage['carte-mere:profil']) localStorage['carte-mere:profil'] = JSON.stringify(p); }, PROFILE);
+  await ctx.addInitScript(([p, fr]) => { if (!localStorage['carte-mere:profil']) localStorage['carte-mere:profil'] = JSON.stringify(p); if (fr) localStorage['ha:lang'] = '"fr"'; }, [PROFILE, FR]);
   const p = await ctx.newPage(), errs = new Set(); p.setDefaultTimeout(8000);
   p.on('pageerror', e => errs.add('exception : ' + e.message));
   p.on('console', m => m.type() === 'error' && errs.add('console : ' + m.text()));
@@ -28,16 +31,20 @@ async function open(browser, [, width, height, mobile]) {
 }
 /** Débordement horizontal, et éléments qui doivent rester entiers à l'écran. */
 async function look(p, errs, where, sel = '') {
-  const r = await p.evaluate(sel => {
+  // Largeur demandée, pas innerWidth : sur mobile, une page trop large élargit aussi innerWidth.
+  const r = await p.evaluate(([sel, width]) => {
     const bad = (e, r) => r.width && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -20);
-    return { over: document.documentElement.scrollWidth > innerWidth + 1, cut: sel ? [...document.querySelectorAll(sel)].filter(e => !e.getAnimations().length && bad(e, e.getBoundingClientRect())).map(e => e.id || e.className).join(', ') : '', img: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src).join(', ') };
-  }, sel);
+    return { text: document.body.innerText.replace(/Français|Chloé/g, ''), over: document.documentElement.scrollWidth > width + 1, top: [...document.querySelectorAll('#top .btn')].filter(e => { const r = e.getBoundingClientRect(), n = document.querySelector('#nav').getBoundingClientRect(); return r.width && n.width && r.bottom > n.top && n.bottom > r.top && r.right > n.left + 1 && n.right > r.left + 1; }).map(e => e.id).join(', '), cut: sel ? [...document.querySelectorAll(sel)].filter(e => !e.getAnimations().length && bad(e, e.getBoundingClientRect())).map(e => e.id || e.className).join(', ') : '', img: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src).join(', ') };
+  }, [sel, p.viewportSize().width]);
+  const t = FR ? null : (r.text.match(new RegExp('.{0,30}(' + FRANCAIS.source + ').{0,30}', 'm')) || [])[0];
+  if (t) errs.add(`français (${where}) : ${t}`);
+  if (r.top) errs.add(`recouvert par la navigation (${where}) : ${r.top}`);
   if (r.over) errs.add('débordement horizontal : ' + where);
   if (r.cut) errs.add(`hors écran (${where}) : ${r.cut}`);
   if (r.img) errs.add(`image cassée (${where}) : ${r.img}`);
 }
 async function dialogOk(p, errs, where) {
-  await p.waitForSelector('.dlg');
+  await p.waitForSelector('.dlg'); await look(p, errs, where);
   if (await p.$eval('.dlg', d => { const r = d.getBoundingClientRect(); return d.scrollWidth > d.clientWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1; })) errs.add(`dialogue coupé : ${where}`);
 }
 
@@ -66,7 +73,7 @@ async function table(browser, size) {
         if (seen.mains === 4 || (!sheets && Date.now() > end)) { // les fiches, puis une table sur mesure
           sheets = 1; await p.click('.seat[data-i="3"]', T); await dialogOk(p, errs, 'fiche'); await p.locator('.guess button').first().click(T); await dialogOk(p, errs, 'profil'); await p.click('.dlg .go', T);
           await p.click('.lvlbtn', T); await dialogOk(p, errs, 'tables'); await p.click('.perso summary', T); await p.selectOption('.sieges select >> nth=1', 'pro'); await p.click('.perso .btn', T); await p.waitForTimeout(150);
-          if (!(await p.textContent('.lvlbtn')).includes('Sur mesure')) errs.add('la table sur mesure ne s’ouvre pas');
+          if (!(await p.textContent('.lvlbtn')).includes(TITRES[2])) errs.add('la table sur mesure ne s’ouvre pas');
           continue;
         }
         await p.click('#a-next', T); continue;
@@ -99,7 +106,7 @@ async function special(browser, size, i) {
       seen.phases.add(at.veil || at.view.replace('view ', ''));
       if (at.veil === 'cartes') { await p.locator('.pickgrid .card').nth(0).click(T); if (await p.locator('.veil .go').isDisabled()) await p.locator('.pickgrid .card').nth(1).click(T); await p.locator('.veil .go').click(T); continue; }
       if (at.veil === 'archive') { const o = p.locator('.offer:not(:disabled)'); await (await o.count() ? o.first() : p.locator('.veil footer .btn').first()).click(T); continue; }
-      if (at.veil) {  const t = await p.locator('.dlg h2').last().textContent(); if (t === 'Partie gagnée') seen.victoires++; if (t === 'Partie perdue') seen.pertes++; await dialogOk(p, errs, 'mode spécial'); await p.locator('.veil footer .btn').last().click(T); continue; }
+      if (at.veil) {  const t = await p.locator('.dlg h2').last().textContent(); if (t === TITRES[0]) seen.victoires++; if (t === TITRES[1]) seen.pertes++; await dialogOk(p, errs, 'mode spécial'); await p.locator('.veil footer .btn').last().click(T); continue; }
       if (at.view.includes('select')) { await p.locator('.lvl .btn').first().click(T); continue; }
       if (at.view.includes('shop')) {
         seen.boutiques++;

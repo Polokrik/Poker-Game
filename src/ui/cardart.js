@@ -1,4 +1,5 @@
 // Cartes dessinées dans une boîte 71 × 96, le format des cartes de solitaire de l'époque.
+import { tr } from '../lang.js';
 import { RANKS, SUIT, cardName } from '../core/cards.js';
 
 const INK = { s: '#16181d', c: '#16181d', h: '#d01324', d: '#d01324' };
@@ -71,5 +72,5 @@ export function backSVG(kind = 'bleu') {
   const [a, b] = BACKS[kind] || BACKS.bleu;
   const t = (d, x, y) => `<path d="${d}" fill="none" stroke="${b}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2.1" fill="${a}" stroke="${b}" stroke-width="1.4"/>`;
   const q = t('M35.5 36V22L26 13', 26, 13) + t('M29 36V26L16 14V12', 16, 12) + t('M22 43H15L11 38V24', 11, 24) + t('M42 36V28L47 23V13', 47, 13) + t('M22 50H11', 11, 50) + t('M49 40H56L60 35V13', 60, 13);
-  return `<svg viewBox="0 0 71 100" class="face" role="img" aria-label="Carte face cachée"><rect x=".5" y=".5" width="70" height="99" rx="4" fill="#fff" stroke="#1a1a1a"/><rect x="4.5" y="4.5" width="62" height="91" rx="2" fill="${a}"/>${q}<g transform="rotate(180 35.5 50)">${q}</g><rect x="22" y="36.5" width="27" height="27" rx="2" fill="${a}" stroke="${b}" stroke-width="1.6"/>${`<path d="${SUIT_PATH.c}" transform="translate(35.5 50) scale(.95)" fill="${b}"/>`}</svg>`;
+  return `<svg viewBox="0 0 71 100" class="face" role="img" aria-label="${tr('Face-down card', 'Carte face cachée')}"><rect x=".5" y=".5" width="70" height="99" rx="4" fill="#fff" stroke="#1a1a1a"/><rect x="4.5" y="4.5" width="62" height="91" rx="2" fill="${a}"/>${q}<g transform="rotate(180 35.5 50)">${q}</g><rect x="22" y="36.5" width="27" height="27" rx="2" fill="${a}" stroke="${b}" stroke-width="1.6"/>${`<path d="${SUIT_PATH.c}" transform="translate(35.5 50) scale(.95)" fill="${b}"/>`}</svg>`;
 }
