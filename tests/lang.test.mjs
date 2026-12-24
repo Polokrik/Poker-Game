@@ -7,7 +7,8 @@ import * as ext from '../src/core/extensions.js';
 import * as items from '../src/core/items.js';
 import * as R from '../src/core/run.js';
 import * as bots from '../src/poker/bots.js';
-import { advice, analyze, bigPrice, judge, snapshot } from '../src/poker/coach.js';
+import { advice, judge, snapshot } from '../src/poker/coach.js';
+import { analyze } from '../src/poker/theory.js';
 import * as content from '../src/poker/content.js';
 import * as en from '../src/poker/content.en.js';
 import * as fr from '../src/poker/content.fr.js';
@@ -72,9 +73,9 @@ test('une partie ne garde aucun texte : ni journal, ni actions, ni main gagnante
     while (!g.over) {
       const p = g.players[g.toAct];
       if (!p.human) { G.act(g, p, ...bots.botDecide(g, p, true)); continue; }
-      const a = g.street === 'preflop' && !bigPrice(g, p) ? null : analyze(g, p, 200), c = advice(g, p, a);
+      const a = analyze(g, p, true), c = advice(a, p.cards);
       c.t.forEach(t => english(t, 'conseil'));
-      for (const type of ['fold', 'call', 'raise']) english(judge(snapshot(g, p, type, a)).t, 'revue');
+      for (const type of ['fold', 'call', 'raise']) { const j = judge(snapshot(g, p, type, G.legal(g, p).minTo, a)); [j.t, ...j.why].forEach(t => english(t, 'revue')); }
       G.act(g, p, i % 3 ? c.act : 'call', G.legal(g, p).minTo);
     }
     bots.afterHand(g);

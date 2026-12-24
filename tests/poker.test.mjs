@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import * as E from '../src/poker/engine.js';
 import * as G from '../src/poker/game.js';
 import { PROFILES, TABLES, afterHand, botDecide } from '../src/poker/bots.js';
-import { advice, analyze, bigPrice, judge, snapshot } from '../src/poker/coach.js';
+import { advice, judge, role, snapshot } from '../src/poker/coach.js';
 import * as M from '../src/poker/model.js';
 import * as R from '../src/poker/ranges.js';
 import { rangeOf, without } from '../src/poker/reads.js';
 import { solve } from '../src/poker/solver.js';
+import { analyze, choice } from '../src/poker/theory.js';
 import { CHAPTERS, QUESTIONS } from '../src/poker/content.js';
 import { SITUATIONS } from '../src/poker/situations.js';
 
@@ -150,13 +151,63 @@ test('coach : le conseil suivi n’est jamais jugé comme une erreur', () => {
     while (!g.over) {
       const p = g.players[g.toAct];
       if (!p.human) { G.act(g, p, ...botDecide(g, p, true)); continue; }
-      const a = g.street === 'preflop' && !bigPrice(g, p) ? null : analyze(g, p, 400), c = advice(g, p, a), L = G.legal(g, p), d = snapshot(g, p, c.act, a);
-      assert(c.t.every(Boolean));
-      assert.notEqual(judge(d).v, 'leak', JSON.stringify([d, c]));
-      G.act(g, p, c.act, Math.min(L.maxTo, L.minTo));
+      const a = analyze(g, p, true), c = advice(a, p.cards), L = G.legal(g, p), d = snapshot(g, p, c.act, c.to, a);
+      assert(c.t.length === 3 && c.t.every(Boolean) && !/undefined|NaN/.test(c.t.join()), c.t.join());
+      assert(Math.abs(a.acts.reduce((s, x) => s + x.p, 0) - 1) < 1e-6);
+      if (c.act === 'fold') assert(!L.canCheck, 'se coucher alors que checker est gratuit');
+      if (c.act === 'raise') assert(L.canRaise && c.to >= L.minTo && c.to <= L.maxTo, `mise impossible : ${c.to}`);
+      assert.equal(judge(JSON.parse(JSON.stringify(d))).v, 'ok', JSON.stringify([d, c]));
+      G.act(g, p, c.act, c.to);
     }
     afterHand(g);
   }
+});
+
+/** Un coup à deux joué comme écrit : `op` ouvre à 50, `df` suit, puis `line`. Un nombre est une mise, en part du pot. */
+function spot(hero, op, df, cards, board, line = []) {
+  const g = G.newGame(Array(5).fill('regulier')); g.button = 5; G.startHand(g);
+  const at = pos => g.players.find(p => G.posOf(g, p) === pos), o = at(op), d = at(df), me = hero === op ? o : d, b = h(board), c = h(cards), used = new Set([...b, ...c].map(E.cardKey)), rest = E.fullDeck().filter(x => !used.has(E.cardKey(x)));
+  g.players.forEach(p => { p.cards = p === me ? c : [rest.pop(), rest.pop()]; }); g.deck = [...rest, ...b.slice().reverse()];
+  while (g.street === 'preflop') { const p = g.players[g.toAct]; if (p === o && !g.raises) G.act(g, p, 'raise', 50); else G.act(g, p, p === d && g.raises ? 'call' : 'fold'); }
+  for (const a of line) { const p = g.players[g.toAct]; if (typeof a === 'number') G.act(g, p, 'raise', Math.round(G.pot(g) * a)); else G.act(g, p, a); }
+  assert.equal(g.players[g.toAct], me);
+  return [g, me];
+}
+test('coach : les coups dont la réponse est connue', () => {
+  for (const [hero, op, df, cards, board, line, want] of [
+    ['BB', 'BTN', 'BB', 'Ks 8s', 'Kh 7c 2d', [], 'check'], // on checke vers celui qui a relancé
+    ['BB', 'BTN', 'BB', '7s 7d', 'Kh 7c 2d', [], 'check'], // même avec un brelan
+    ['BTN', 'BTN', 'BB', 'Ks Ac', 'Kh 7c 2d', ['check'], 'raise'],
+    ['BTN', 'BTN', 'BB', 'Ts Td', 'Jh Th 4d', ['check'], 'raise'],
+    ['BTN', 'BTN', 'BB', '8s 8c', 'Ah Kc 5d', ['check'], 'check'],
+    ['BB', 'BTN', 'BB', '9s 6d', 'Ah Kc 3d', ['check', 0.67], 'fold'],
+    ['BB', 'BTN', 'BB', '7s 8s', 'Kh 7c 2d', ['check', 0.33], 'call'],
+    ['BB', 'BTN', 'BB', 'Qs Js', 'Kh 7c 2d 4s', ['check', 0.33, 'call', 'check', 1], 'fold'],
+    ['BTN', 'BTN', 'BB', 'As Js', 'Ks 7s 2d 4c 9s', ['check', 0.33, 'call', 'check', 0.67, 'call', 'check'], 'raise'],
+    ['BB', 'BTN', 'BB', '9h 8h', 'Kh 7h 2d 4c 2s', ['check', 0.33, 'call', 'check', 0.67, 'call', 'check', 1], 'fold']
+  ]) { const [g, p] = spot(hero, op, df, cards, board, line), a = analyze(g, p); assert.equal(choice(a).type, want, `${cards} | ${board} : ${JSON.stringify(a.acts)}`); }
+});
+test('coach : un tirage est un tirage, pas une main devant', () => {
+  const [g, p] = spot('BTN', 'BTN', 'BB', 'Ah 5h', 'Kh 7h 2d', ['check']), a = analyze(g, p), t = advice(a, p.cards).t.join(' ');
+  assert.equal(a.outs, 9); assert.equal(role(a, true), 'd'); assert(/tirage/.test(t) && !/vous faire payer/.test(t), t);
+  const [k, q] = spot('BB', 'BTN', 'BB', 'Ah 5h', 'Kh 7h 2d 9c 3s', ['check', 'check', 'check', 'check']), b = analyze(k, q);
+  assert.equal(b.outs, 0, 'plus de tirage à la river'); assert(!/tirage/.test(advice(b, q.cards).t.join(' ')));
+});
+test('coach : le conseil ne dépend pas des habitudes des adversaires', () => {
+  const [g, p] = spot('BB', 'BTN', 'BB', 'Ks 9s', 'Kh 7c 2d', ['check', 0.67]), eq = () => analyze(g, p).eq, a = eq();
+  Object.values(g.stats).forEach(s => { for (const k in s) if (typeof s[k] === 'number') s[k] = 400; });
+  assert(Math.abs(eq() - a) < 0.04, 'mêmes chances estimées');
+});
+test('coach : à tapis ou à la river, le prix tranche', () => {
+  for (const [cards, want] of [['Kc Qd', 'call'], ['6s 5s', 'fold']]) {
+    const [g, p] = spot('BB', 'BTN', 'BB', cards, 'Kh 7c 2d 4c 9s', ['check', 0.33, 'call', 'check', 'check', 'check', 0.67]), a = analyze(g, p), x = choice(a);
+    assert.equal(x.type === 'raise' ? 'call' : x.type, want, JSON.stringify(a)); assert.equal(a.eq > a.need, want === 'call');
+  }
+});
+test('coach : suivre en premier est une erreur, ouvrir trop gros est discutable', () => {
+  const g = G.newGame(); g.button = 2; G.startHand(g); const p = g.players[g.toAct]; p.cards = h('As Kd');
+  const a = analyze(g, p, true); assert.equal(a.sit, 'oUTG');
+  assert.deepEqual([['call'], ['fold'], ['raise', 50], ['raise', 2000]].map(([t, to]) => judge(snapshot(g, p, t, to, a)).v), ['leak', 'leak', 'ok', 'near']);
 });
 
 test('ranges : plus larges quand on parle plus tard, comme chez les pros', () => {
@@ -165,7 +216,6 @@ test('ranges : plus larges quand on parle plus tard, comme chez les pros', () =>
   assert(w[0] > 15 && w[0] < 22 && w[3] > 40 && w[3] < 48, w.join());
   for (const sit of M.SITS) { assert.notEqual(R.rangeAction(sit, 'AA'), 'fold', sit); if (sit[0] === 'o') for (const l of ['AA', 'KK', 'AKs', 'AKo']) assert.equal(R.rangeAction(sit, l), 'raise', sit + l); }
   for (const sit of ['oUTG', 'oMP', 'oCO', 'oBTN', 'BTNvCO', '3bO', '4b']) assert.equal(R.rangeAction(sit, '72o'), 'fold', sit);
-  assert.equal(R.preflopAdvice('oSB', h('7s 2h'), true).action, 'check');
 });
 test('le cours donne les mêmes chiffres que la grille', () => {
   const t = CHAPTERS[1].lessons.find(l => l.t === 'Quelles mains ouvrir').h;

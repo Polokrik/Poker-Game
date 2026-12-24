@@ -2,9 +2,10 @@
 // Les règles sont dans src/poker/game.js. Ici, on affiche un état `v` (la partie, ou une photo prise juste avant un nouveau tour).
 import { tr } from '../lang.js';
 import { PROFILES, TABLES, afterHand, botDecide } from '../poker/bots.js';
-import { advice, analyze, bigPrice, judge, snapshot } from '../poker/coach.js';
+import { advice, judge, snapshot } from '../poker/coach.js';
 import { bestFive, cardKey, catOf, handText, score, shuffle } from '../poker/engine.js';
 import { POS_NAMES, act, lastText, legal, logText, nameOf, newGame, posOf, pot, startHand, winText } from '../poker/game.js';
+import { analyze } from '../poker/theory.js';
 import { trefle } from './art.js';
 import { backSVG, faceSVG } from './cardart.js';
 import { cascade } from './cascade.js';
@@ -30,6 +31,7 @@ function session() {
   if (T) return T;
   T = store.get('table', null);
   if (T?.v !== 2 || T.g?.players?.length !== 6 || T.g.players.some(p => p.id && !PROFILES[p.type])) setTable('decouverte');
+  T.dec = T.dec.filter(d => d.a); // décisions prises avec le coach de la version 2.1 : autre calcul, non jugées
   return T;
 }
 /** S'asseoir à une autre table : nouveaux adversaires, qui ne savent rien de vous. seats : pour une table sur mesure. */
@@ -51,7 +53,7 @@ function record() {
 }
 
 /* ---------- Affichage ---------- */
-let root = null, timer = 0, amt = 0, L = null, A = null, stop = null, open = new Set();
+let root = null, timer = 0, amt = 0, L = null, A = null, label = null, stop = null, open = new Set();
 const pause = ms => ms * (P.set.rapide ? 0.45 : 1) * (T.g.players[0].folded ? 0.35 : 1);
 const later = (ms, f) => { const r = root; const id = setTimeout(() => { open.delete(id); if (root === r) f(); }, ms); open.add(id); return id; };
 const put = (el, html) => { if (el._h === html) return false; el._h = html; el.innerHTML = html; return true; };
@@ -165,8 +167,8 @@ function skip() {
   afterHand(g); record(); deal(); step();
 }
 
-/** Le calcul des chances. Avant le flop, il ne sert que si le prix sort de l'ordinaire. */
-const facts = () => (T.g.street === 'preflop' && !bigPrice(T.g, me()) ? null : A ||= analyze(T.g, me(), 2500));
+/** Ce que veut la théorie pour cette décision. Le calcul se fait pendant que vous réfléchissez. */
+const facts = () => A ||= analyze(T.g, me());
 function sizes() {
   const g = T.g, pt = pot(g), r = x => Math.min(L.maxTo, Math.max(L.minTo, Math.round(x / g.sb) * g.sb));
   if (g.street === 'preflop' && !g.raises) return tr([['×2.5', r(g.bb * 2.5)], ['×3', r(g.bb * 3)], ['×4', r(g.bb * 4)], ['All-in', L.maxTo]], [['×2,5', r(g.bb * 2.5)], ['×3', r(g.bb * 3)], ['×4', r(g.bb * 4)], ['Tapis', L.maxTo]]);
@@ -186,25 +188,26 @@ function turn() {
     h('div.acts3', h('button.btn', { id: 'a-fold', disabled: L.canCheck, onclick: () => choose('fold') }, tr('Fold', 'Se coucher')),
       h('button.btn', { id: 'a-call', onclick: () => choose(L.canCheck ? 'check' : 'call') }, L.canCheck ? tr('Check', 'Checker') : [tr('Call ', 'Suivre '), h('b', num(L.toCall))]),
       L.canRaise ? h('button.btn.go', { id: 'a-raise', onclick: () => choose('raise') }) : null));
-  function label(move = true) {
+  label = (move = true) => {
     const b = $('#a-raise', c); if (!b) return;
     b.replaceChildren(amt >= L.maxTo ? tr('All-in ', 'Tapis ') : g.currentBet ? tr('Raise ', 'Relancer ') : tr('Bet ', 'Miser '), h('b', (g.currentBet && amt < L.maxTo ? tr('to\u00a0', 'à\u00a0') : '') + num(amt)));
     $$('.sizes button', c).forEach(x => x.classList.toggle('on', +x.dataset.x === amt));
     if (move && range) range.value = String(Math.round(100 * Math.log(amt / L.minTo) / Math.log(L.maxTo / L.minTo)));
-  }
-  label(); lesson();
+  };
+  label(); lesson(); later(250, () => { if (L) facts(); });
 }
 function choose(type) {
   if (!L || !root || T.g.toAct !== 0) return;
-  T.dec.push(snapshot(T.g, me(), type, facts()));
+  T.dec.push(snapshot(T.g, me(), type, amt, facts()));
   hush(); L = null; buzz(10);
   play(me(), type, amt);
 }
 function coach() {
   if (!L) return;
-  const r = advice(T.g, me(), facts());
+  const r = advice(facts(), me().cards);
+  if (r.act === 'raise' && L.canRaise) { amt = r.to; label(); }
   $$('.acts3 .btn', root).forEach(b => b.classList.toggle('hint', b.id === { fold: 'a-fold', check: 'a-call', call: 'a-call', raise: 'a-raise' }[r.act]));
-  say(root, r.t, { mood: r.act === 'raise' ? 'content' : r.act === 'fold' ? 'inquiet' : 'calme' });
+  say(root, [h('p', h('b', r.t[0])), ...r.t.slice(1)], { cls: 'avis', mood: r.act === 'raise' ? 'content' : r.act === 'fold' ? 'inquiet' : 'calme' });
 }
 
 /* ---------- Fin de main ---------- */
@@ -236,9 +239,9 @@ const STREET = tr({ preflop: 'Before the flop', flop: 'On the flop', turn: 'On t
 function review() {
   sfx('clic');
   const box = dialog({ title: tr('Hand review', 'Revue de la main'), w: 520, buttons: [{ t: tr('My habits', 'Mes habitudes'), keep: true, fn: habits }, { t: tr('Close', 'Fermer'), go: true }], body: h('div.revue', T.dec.map(d => { const r = judge(d); return h('article', { class: r.v },
-    h('header', h('i.tag', { class: r.v }, TAG[r.v][1]), h('b', STREET[d.street]), h('span', tr(`You ${DID[d.type]}`, `Vous ${DID[d.type]}`))), h('p', { html: `<span class="mcs">${d.cards.map(c => mini(c)).join('')}${d.board.length ? ' <u></u> ' + d.board.map(c => mini(c)).join('') : ''}</span>` }), h('p', r.t),
+    h('header', h('i.tag', { class: r.v }, TAG[r.v][1]), h('b', STREET[d.street]), h('span', tr(`You ${DID[d.type]}`, `Vous ${DID[d.type]}`))), h('p', { html: `<span class="mcs">${d.cards.map(c => mini(c)).join('')}${d.board.length ? ' <u></u> ' + d.board.map(c => mini(c)).join('') : ''}</span>` }), h('p', h('b', r.t)), r.why.map(t => h('p', t)),
     r.ch && r.v !== 'ok' ? h('a', { href: `#/learn/${r.ch}`, onclick: () => box.close() }, tr(`Reread chapter ${r.ch}`, `Relire le chapitre ${r.ch}`)) : null); }),
-    h('p.mut', tr('Before the flop, you are compared with the pros. After it, your chances are estimated against the hands the others could have had, given their bets.', 'Avant le flop, on vous compare aux pros. Après, vos chances sont estimées contre les mains que les autres pouvaient avoir, vu leurs mises.'))) });
+    h('p.mut', tr('The theory assumes solid opponents and ignores their habits. Before the flop, it follows what the pros do from each seat; after it, a balance computed for two players, or the pros’ habits when there are more.', 'La théorie suppose des adversaires solides et ignore leurs habitudes. Avant le flop, elle suit ce que font les pros à chaque place ; après, un équilibre calculé à deux joueurs, ou l’usage des pros quand il y en a plus.'))) });
 }
 function showLog() { dialog({ title: tr('Hand history', 'Historique de la main'), w: 460, buttons: [{ t: tr('Close', 'Fermer'), go: true }], body: h('ol.log', T.g.log.map(l => h('li', { html: rich(esc(logText(T.g, l))) }))) }); }
 function habits() { sfx('clic'); mySheet(T); }

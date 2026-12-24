@@ -209,6 +209,9 @@ input[type=range]{accent-color:var(--blue);flex:1;min-width:0}
 .say p+p{margin-top:7px}
 .say .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:11px}
 
+/* petit écran : le conseil laisse voir les cartes communes */
+@media (max-width:599px){.avis .who,.avis .txt::before{display:none}.avis .txt{padding:11px 13px;font-size:15px;line-height:1.36}.avis .acts{position:absolute;top:7px;right:7px;margin:0}.avis p:first-child{min-height:38px;padding:4px 68px 0 0}.avis p+p{margin-top:6px}}
+
 /* Options */
 .options h3{margin:18px 0 6px}.options h3:first-child{margin-top:0}
 .swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}.swatches.dos{grid-template-columns:repeat(6,minmax(0,1fr))}

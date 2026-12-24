@@ -2,7 +2,7 @@
 
 *Learn Texas Hold'em by playing it: a table with five opponents who each have their own style, a coach, a review of your decisions after every hand, a short course, drills, and a poker roguelike. Free, no ads, play chips only. The app is in English by default; French is one tap away. The rest of this file is in French.*
 
-Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique, une revue de vos décisions après chaque main, un cours court et des exercices.
+Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique ce que veut la théorie à votre place, une revue de vos décisions après chaque main, un cours court et des exercices.
 
 **Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « Français » en haut de page ou dans les options.
 
@@ -42,6 +42,24 @@ Les jetons sont fictifs : rien ne se gagne, rien ne s'achète à la table.
 | Pro contre semi-pro | +2,5 ± 4,5 : **avance non prouvée** |
 
 Le pro mesuré ici est la version allégée du calcul ; celle de la table réfléchit deux fois plus longtemps.
+
+## Le coach
+Il dit ce que recommande la théorie à votre place, et pourquoi : la position et l'initiative, puis le rôle de la main (valeur, main moyenne, tirage, bluff), puis le prix. Il suppose des adversaires solides et **ignore leurs habitudes**, qui sont sur leur fiche (`src/poker/theory.js` pour le calcul, `coach.js` pour les mots).
+
+- **Avant le flop** : les fréquences des pros à chaque place. Si des joueurs ont seulement suivi, il relance plus gros, avec moins de mains.
+- **Après le flop, à deux** : l'équilibre du tour d'enchères (CFR+), tempéré par ce que les pros font dans la même situation.
+- **À trois ou plus** : l'usage des pros, corrigé par les chances et la cote. Aucun équilibre n'est calculé.
+- **La revue** compare vos décisions à ces fréquences : une action que la théorie choisit parfois n'est pas une erreur.
+
+**Ce que gagne un joueur qui suit le conseil à la lettre**, en grosses blinds pour 100 mains (marge à 95 %) :
+
+| Table | Coach 2.1 (lisait les habitudes) | Coach 2.2 (théorie) |
+| --- | --- | --- |
+| Découverte | +184 ± 16 | +83 ± 13 |
+| Club | +35 ± 11 | +29 ± 10 : écart non prouvé |
+| Semi-pro | +3 ± 10 | +22 ± 10 |
+
+La théorie rapporte plus contre de bons joueurs, et **moins contre des débutants** : elle bluffe des gens qui ne se couchent pas. C'est le prix d'un jeu équilibré. Pour profiter d'un défaut précis, il faut lire la fiche du joueur.
 
 ## Développer
 ```bash
@@ -85,7 +103,8 @@ Gratuit : la table, tous les adversaires, le cours, les exercices et une partie 
 Sur le site, il n'y a pas de paiement : la clé de test `TREFLE-2001` ouvre la version complète. Ce n'est pas un secret, le code est public.
 
 ## Limites connues
-- Le coach estime vos chances d'après les mises des autres. Mesuré sur 9 000 mains, il se trompe de 3 points en moyenne, et jusqu'à 8 points contre les joueurs qui bluffent beaucoup.
+- Le coach suppose des adversaires solides. Les chances qu'il annonce sont fausses de 2 à 3 points en moyenne selon la table, et jusqu'à 7 (mesuré sur 10 000 décisions).
+- Son équilibre ne porte que sur un tour d'enchères, avec quelques tailles de mise. Ce n'est pas un solveur professionnel : ses fréquences bougent de 5 points environ d'un calcul à l'autre.
 - L'équilibrage du mode spécial est mesuré par un joueur automatique : environ 37 % de victoires en Normal, 19 % en Expert, 3 % pour qui achète au hasard.
 - L'achat intégré n'a jamais été exécuté contre un vrai store, et l'APK n'a pas été essayé sur un téléphone.
 - La version anglaise n'a pas été relue par une personne de langue maternelle anglaise.

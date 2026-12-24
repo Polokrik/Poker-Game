@@ -3,12 +3,12 @@
 //  - après : le modèle appris sur Pluribus, là aussi déformé ; le semi-pro y ajoute la lecture de la main adverse ;
 //  - le pro, à deux, calcule l'équilibre du tour d'enchères (solver.js) et penche vers les défauts qu'il a observés.
 import { tr } from '../lang.js';
-import { bigPrice } from './coach.js';
 import { POST } from './data.js';
 import { context, legal, live, pot, posOf, situation } from './game.js';
 import { CLASS, comboOf, ctxOf, features, idOf, softmax } from './model.js';
 import { RANK, REF, equityRanges, infoOf, preflopMix, rangeOf, rate, remember, styleOf, without } from './reads.js';
-import { SLOPE, solve } from './solver.js';
+import { solve } from './solver.js';
+import { bigPrice, realized, temper } from './theory.js';
 
 /** pr, pc : goût pour la relance et le suivi avant le flop (1 = pro). net : 1 garde les hésitations des pros, plus haut tranche. */
 export const PROFILES = {
@@ -108,10 +108,5 @@ function postflop(g, p, T, L, to, vite) {
     }
   }
   const eq = equityRanges(p.cards, g.board, ranges, vite ? 250 : 700), q = softmax(W, f);
-  if (facing) {
-    const fair = 1 / (foes.length + 1), real = fair + (eq - fair) * (L.toCall >= p.stack ? 1 : SLOPE[g.board.length]) + (draw && x.spr > 2 ? 0.03 : 0) - L.toCall / (P + L.toCall);
-    if (real > 0.06) q[0] = 0; else if (real < -0.02) { q[1] = 0; q[2] *= 0.4; }
-    if (eq > 0.72) q[2] = Math.max(q[2], 0.5); else if (eq < 0.6 && eq > 0.35) q[2] *= 0.4;
-  } else if (eq > 0.7) { q[0] = Math.min(q[0], 0.3); q[2] = Math.max(q[2], q[1]); } else if (eq > 0.38 && eq < 0.55) { q[1] *= 0.6; q[2] *= 0.35; }
-  return act(pick(q), 0.35, river ? 0.75 : 0.66);
+  return act(pick(temper(q, eq, facing, facing ? realized(eq, foes.length, L, P, p, g.board.length, draw, x.spr) : 0)), 0.35, river ? 0.75 : 0.66);
 }

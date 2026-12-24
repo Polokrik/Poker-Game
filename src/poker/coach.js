@@ -1,78 +1,121 @@
-// Le coach de la table : un conseil avant de décider, un jugement après.
-// Avant le flop, il compare aux décisions des pros. Après, il estime vos chances contre les mains que les autres peuvent avoir, vu leurs mises.
-import { tr } from '../lang.js';
-import { legal, live, posOf, pot, situation } from './game.js';
-import { comboOf, idOf } from './model.js';
-import { preflopAdvice } from './ranges.js';
-import { equityRanges, infoOf, rangeOf, without } from './reads.js';
+// Le coach de la table : ce que veut la théorie, et pourquoi. La place d'abord, puis le rôle de la main, puis le prix.
+// Il ne parle jamais des habitudes des adversaires : elles sont sur leur fiche. Les nombres viennent de theory.js.
+import { pc, tr } from '../lang.js';
+import { handLabel } from './engine.js';
+import { SEAT, habit, handWhy, labelText, often } from './ranges.js';
+import { choice } from './theory.js';
 
-const pct = x => Math.round(x * 100);
-/** Mise trop grosse pour s'en remettre aux habitudes : il faut comparer ses chances au prix. */
-export const bigPrice = (g, p, L = legal(g, p)) => g.raises > 0 && (L.toCall > (p.stack + p.bet) * 0.22 || (g.raises === 1 && L.toCall > g.bb * 5.5));
-
-/** Vos chances contre les ranges estimées, la cote du pot, et ce que montre le dernier à avoir misé. */
-export function analyze(g, p, iters = 1500) {
-  const pre = g.street === 'preflop', own = p.cards.map(idOf), L = legal(g, p), P = pot(g);
-  const foes = live(g).filter(o => o !== p && (!pre || o.id === g.aggr || g.hist.some(h => h.i === o.id && h.a === 2))), R = foes.map(o => without(rangeOf(g, o.id), own));
-  const eq = equityRanges(p.cards, g.board, R, iters), opps = live(g).length - 1, fair = 1 / (opps + 1);
-  const a = { eq, opps, fair, rel: 0.5 + (eq - fair) * 0.5 / (1 - fair), toCall: L.toCall, pot: P, need: L.toCall ? L.toCall / (P + L.toCall) : 0, allin: L.toCall >= p.stack };
-  if (!pre) {
-    const info = infoOf(g.board), me = comboOf(...own), v = info.val[me], k = Math.max(0, foes.findIndex(o => o.id === g.aggr)), w = R[k];
-    let up = 0, all = 0; for (let i = 0; i < w.length; i++) if (w[i]) { all += w[i]; if (info.val[i] > v) up += w[i]; }
-    a.foe = foes[k].name; a.ahead = all ? up / all : 0.5; a.draw = !!(info.fd[me] || info.sd[me] === 2);
-  }
-  return a;
+const pct = x => pc(Math.round(x * 100)), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1);
+const part = (a, x) => x.to / a.pot, SIZE = k => (k < 0.42 ? tr('a third of the pot', 'un tiers du pot') : k < 0.58 ? tr('half the pot', 'la moitié du pot') : k < 0.8 ? tr('two thirds of the pot', 'deux tiers du pot') : k < 1.15 ? tr('the pot', 'le pot') : tr('more than the pot', 'plus que le pot'));
+/** « Misez un tiers du pot (50). », « Relancez à 240. » */
+function order(a, x) {
+  if (x.type === 'fold') return tr('Fold.', 'Couchez-vous.');
+  if (x.type === 'check') return tr('Check.', 'Checkez.');
+  if (x.type === 'call') return tr(`Call ${a.toCall}.`, `Suivez ${a.toCall}.`);
+  if (x.allin) return tr('Go all-in.', 'Faites tapis.');
+  return a.street && !a.facing ? tr(`Bet ${SIZE(part(a, x))} (${x.to}).`, `Misez ${SIZE(part(a, x))} (${x.to}).`) : tr(`Raise to ${x.to}.`, `Relancez à ${x.to}.`);
 }
-const besoin = a => a.need + (a.street === 'river' || a.allin ? 0 : a.draw ? 0 : 0.03);
-
-/** Ce que le coach dit au joueur : { t: [phrases], act: 'fold' | 'check' | 'call' | 'raise' }. */
-export function advice(g, p, a) {
-  const pre = g.street === 'preflop', L = legal(g, p);
-  if (pre && !(a && bigPrice(g, p, L))) {
-    const r = preflopAdvice(situation(g, p), p.cards, L.canCheck);
-    return { act: r.action, t: [`${r.label}${tr(':', ',')} ${tr({ check: 'check', fold: 'fold', call: 'call', raise: 'raise' }, { check: 'checkez', fold: 'couchez-vous', call: 'suivez', raise: 'relancez' })[r.action]}.`, r.text] };
-  }
-  const chances = tr(`Your chances: ${pct(a.eq)}% against the hands ${a.opps > 1 ? 'the others' : a.foe || 'your opponent'} could have, given the betting so far.`, `Vos chances : ${pct(a.eq)} % contre les mains que ${a.opps > 1 ? 'les autres peuvent' : `${a.foe || 'l’autre'} peut`} avoir, vu ${a.opps > 1 ? 'leurs' : 'ses'} mises.`);
-  if (!a.toCall) {
-    return a.rel > 0.6 ? { act: 'raise', t: [chances, tr('You are probably ahead: bet, and worse hands will call.', 'Vous êtes sans doute devant : misez, des mains moins bonnes paieront.')] }
-      : a.rel > 0.42 ? { act: 'check', t: [chances, tr('Average hand: check, or bet small to stay in control.', 'Main moyenne : checkez, ou misez petit pour garder la main.')] }
-        : { act: 'check', t: [chances, a.draw ? tr('You have a draw: a bet can win in two ways, if they fold or if you hit. Checking is fine too.', 'Vous avez un tirage : miser gagne de deux façons, s’ils se couchent ou si vous touchez. Checker est aussi correct.') : tr('Weak hand: check. Only bluff for a reason, such as acting last against a single player.', 'Main faible : checkez. Un bluff ne se tente qu’avec une raison, comme parler en dernier face à un seul joueur.')] };
-  }
-  const cote = tr(`Calling costs ${a.toCall} for a final pot of ${a.pot + a.toCall}: you need ${pct(a.need)}%.`, `Suivre coûte ${a.toCall} pour un pot final de ${a.pot + a.toCall} : il faut ${pct(a.need)} %.`), bat = pre ? null : tr(`Judging by the betting, ${a.foe} already beats you ${pct(a.ahead) < 5 ? 'very rarely' : `${pct(a.ahead)}% of the time`}.`, `D’après ses mises, ${a.foe} vous bat déjà ${pct(a.ahead) < 5 ? 'très rarement' : `dans ${pct(a.ahead)} % des cas`}.`), n = besoin({ ...a, street: g.street });
-  const t = fin => ({ t: [chances, bat, cote, fin].filter(Boolean) });
-  return a.eq > n + 0.03 ? (a.rel > 0.72 && L.canRaise ? { act: 'raise', ...t(tr('Raise to get paid.', 'Relancez pour vous faire payer.')) } : { act: 'call', ...t(tr('Calling is profitable.', 'Suivre est rentable.')) })
-    : a.eq > n - 0.03 ? { act: 'call', ...t(tr('It is close: calling and folding are both reasonable.', 'C’est serré : suivre ou se coucher se défendent.')) } : { act: 'fold', ...t(tr('That is not enough. Fold.', 'Ce n’est pas assez. Couchez-vous.')) };
+const VERB = a => tr({ fold: 'folding', check: 'checking', call: 'calling', raise: a.street && !a.facing ? 'betting' : 'raising' }, { fold: 'se coucher', check: 'checker', call: 'suivre', raise: a.street && !a.facing ? 'miser' : 'relancer' });
+/** L'autre action que la théorie choisit souvent aussi. */
+function other(a, x) {
+  const [t, p] = Object.entries(x.by).filter(([k]) => k !== x.type).sort((m, n) => n[1] - m[1])[0] || ['', 0];
+  return p < 0.25 ? '' : ' ' + tr(`${cap(VERB(a)[t])} is also right, ${often(p)}.`, `${cap(VERB(a)[t])} est aussi correct, ${often(p)}.`);
 }
 
-/** Photo d'une décision au moment où elle est prise, pour la revue de fin de main. */
-export function snapshot(g, p, type, a) {
-  const L = legal(g, p);
-  return { street: g.street, pos: posOf(g, p), sit: g.street === 'preflop' ? situation(g, p) : null, free: L.canCheck, cards: p.cards.slice(), board: g.board.slice(), toCall: L.toCall, type, eq: a?.eq ?? null, rel: a?.rel ?? null, need: a?.need ?? null, draw: !!a?.draw };
+/* ---------- Avant le flop ---------- */
+function preflop(a, x, cards) {
+  const label = handLabel(...cards), head = `${labelText(label)}${tr(':', ' :')} ${low(order(a, x))}`;
+  if (a.kind === 'price') return [head,
+    a.allin ? tr('There is no betting left after this: position no longer matters, only your chances against the price.', 'Il n’y a plus d’enchères après : la position ne compte plus, seulement vos chances face au prix.') : tr('This raise is too big to call just to see the flop: compare your chances with the price.', 'Cette relance est trop grosse pour suivre juste « pour voir » : comparez vos chances au prix.'),
+    price(a, x.type === 'fold')];
+  if (a.free) return [head, tr('Nobody raised, so checking is free.', 'Personne n’a relancé : checker est gratuit.'), x.type === 'raise' ? tr('But the others only called, which usually means average hands: raise your best hands to make them pay.', 'Mais les autres ont seulement suivi, souvent avec des mains moyennes : relancez vos meilleures mains pour les faire payer.') : a.ip ? tr('You will act last after the flop: no need to build the pot now with an average hand.', 'Vous parlerez en dernier après le flop : inutile de faire grossir le pot maintenant avec une main moyenne.') : tr('You will act among the first after the flop: keep the pot small unless your hand is among the best.', 'Vous parlerez parmi les premiers après le flop : gardez un petit pot, sauf avec vos meilleures mains.')];
+  if (!a.raises && a.limps) return [head,
+    tr(`${a.limps > 1 ? `${a.limps} players have` : 'One player has'} only called. The theory raises bigger to play against ${a.limps > 1 ? 'as few of them as possible' : 'them alone'}, but with fewer hands than if nobody had entered.`, `${a.limps > 1 ? `${a.limps} joueurs ont` : 'Un joueur a'} seulement suivi. La théorie relance plus gros pour ${a.limps > 1 ? 'en garder le moins possible' : 'jouer seul contre lui'}, mais avec moins de mains que si personne n’était entré.`),
+    x.type === 'raise' ? tr('This hand is strong enough. Add one big blind to your raise for each player who called.', 'Cette main est assez forte. Ajoutez une grosse blind à votre relance par joueur qui a suivi.') : handWhy(a.sit, label, x.type)];
+  const seat = a.limped ? tr('You called without raising and now face a raise. That is why the theory avoids calling first: continue only with hands that play well.', 'Vous avez suivi sans relancer, et on vous relance. C’est pour cela que la théorie évite de suivre en premier : ne continuez qu’avec une main qui se joue bien.') : SEAT[a.sit]();
+  return [head, seat, `${other(a, x) ? '' : habit(x.type, x.p) + ' '}${handWhy(a.sit, label, x.type)}`];
 }
 
-/** v : ok, near (discutable) ou leak (erreur). ch : le chapitre du cours à relire. */
+/* ---------- Après le flop ---------- */
+/** Rôle de la main : v (forte), m (moyenne), d (tirage), a (rien). Miser demande moins de force que relancer ou piéger. */
+export function role(a, bet) {
+  const fort = a.facing ? 0.7 : bet ? 0.6 : 0.75;
+  return a.outs >= 4 && a.ahead < fort ? 'd' : a.ahead >= fort ? 'v' : a.ahead >= 0.35 ? 'm' : 'a';
+}
+const beats = a => tr(`Your hand beats about ${pct(a.ahead)} of the hands ${a.opps > 1 ? 'they can all hold' : 'your opponent can hold'} here`, a.opps > 1 ? `Votre main bat tous les autres environ ${pct(a.ahead)} du temps` : `Votre main bat environ ${pct(a.ahead)} des mains que l’adversaire peut avoir ici`);
+
+/** Ce que la place et l'initiative imposent. La phrase s'accorde avec l'action conseillée. */
+function place(a, type) {
+  const bet = type === 'raise', fold = type === 'fold', solo = a.opps < 2;
+  const many = solo ? '' : a.facing ? tr(` With ${a.opps} opponents, you need a better hand to continue.`, ` Face à ${a.opps} joueurs, il faut une main plus solide pour continuer.`) : tr(` With ${a.opps} opponents, bluff less: one of them often has a real hand.`, ` Face à ${a.opps} joueurs, bluffez moins : l’un d’eux a souvent une vraie main.`);
+  if (a.facing) return (a.allin ? tr('There is no betting left after this: only your chances and the price count.', 'Il n’y a plus d’enchères après : seuls comptent vos chances et le prix.')
+    : a.street === 5 ? tr('On the river, no card can save you: either your hand beats enough of the hands that bet, or it does not.', 'À la river, plus aucune carte ne peut vous sauver : soit votre main bat assez de celles qui misent, soit non.')
+      : a.ip ? (fold ? tr('You act last, which helps average hands, but position is not enough to save this one.', 'Vous parlez en dernier, ce qui aide les mains moyennes, mais la position ne suffit pas à sauver celle-ci.') : tr('You act last on every round: you will always see what they do before deciding, so you can continue a little more often.', 'Vous parlez en dernier à chaque tour : vous verrez toujours ce que font les autres avant de décider, vous pouvez donc continuer un peu plus souvent.'))
+        : (solo ? tr('You will act first on the next rounds, which makes average hands harder to play:', 'Vous parlerez en premier aux tours suivants, ce qui complique les mains moyennes :') : tr('You will not act last on the next rounds, which makes average hands harder to play:', 'Vous ne parlerez pas en dernier aux tours suivants, ce qui complique les mains moyennes :')) + (fold ? tr(' give up a little more often.', ' abandonnez un peu plus souvent.') : tr(' only continue when the price is right. It is here.', ' ne continuez que si le prix est bon. Il l’est ici.'))) + many;
+  if (a.init) {
+    const board = a.kind !== 'duel' ? '' : bet && a.adv > 0.53 ? tr(' This board also suits your hands better than theirs.', ' En plus, ce board convient mieux à vos mains qu’aux siennes.') : !bet && a.adv < 0.47 ? tr(' This board suits their hands better than yours.', ' Ce board convient mieux à ses mains qu’aux vôtres.') : '';
+    return (!a.ip ? (solo ? tr('You raised last, but you act first:', 'Vous avez relancé en dernier, mais vous parlez en premier :') : tr('You raised last, but others act after you:', 'Vous avez relancé en dernier, mais d’autres parlent après vous :')) + (bet ? tr(' bet less often than you would in position. This hand is good enough.', ' misez moins souvent qu’en position. Cette main s’y prête.') : tr(' check more often than you would in position.', ' checkez plus souvent qu’en position.'))
+      : bet ? tr('You raised last and you act last: this is the best spot to keep betting.', 'Vous avez relancé en dernier et vous parlez en dernier : c’est la meilleure place pour continuer à miser.') : tr('You raised last and you act last: a good spot to bet, but not with every hand.', 'Vous avez relancé en dernier et vous parlez en dernier : une bonne place pour miser, mais pas avec toutes les mains.')) + board + many;
+  }
+  if (!a.foe) return (a.ip ? tr('Nobody has the initiative, and you act last: everyone has already checked.', 'Personne n’a l’initiative, et vous parlez en dernier : tout le monde a déjà checké.') : tr('Nobody has the initiative, and players act after you: you know nothing about their hands.', 'Personne n’a l’initiative, et des joueurs parlent après vous : vous ne savez rien de leurs mains.')) + many;
+  if (a.passed) return (bet ? tr('Nobody bet on the previous round: the player who raised has probably given up, so you can take the lead.', 'Personne n’a misé au tour précédent : celui qui avait relancé a sans doute abandonné, vous pouvez prendre la main.') : tr('Nobody bet on the previous round: betting is an option here, but not with every hand.', 'Personne n’a misé au tour précédent : miser devient possible, mais pas avec toutes les mains.')) + many;
+  if (a.ip) return (bet ? tr('The player who raised has just checked, and you act last: strong hands usually bet, so you can attack.', 'Celui qui avait relancé vient de checker, et vous parlez en dernier : une main forte aurait souvent misé, vous pouvez attaquer.') : tr('The player who raised has just checked, and you act last: you could attack, but not with every hand.', 'Celui qui avait relancé vient de checker, et vous parlez en dernier : vous pourriez attaquer, mais pas avec toutes les mains.')) + many;
+  if (a.spoke) return (bet ? tr('The player who raised has already checked: you can attack, even with players still to act after you.', 'Celui qui avait relancé a déjà checké : vous pouvez attaquer, même si d’autres parlent après vous.') : tr('The player who raised has already checked, but others still act after you: do not bet with every hand.', 'Celui qui avait relancé a déjà checké, mais d’autres parlent encore après vous : ne misez pas avec toutes les mains.')) + many;
+  return (bet ? tr('Checking to the player who raised is the norm when they act after you. This hand is one of the exceptions.', 'Checker vers celui qui a relancé est la règle quand il parle après vous. Cette main est une des exceptions.') : tr('The player who raised acts after you: check and let them speak first. The theory does it with almost every hand.', 'Celui qui a relancé parle après vous : checkez et laissez-le parler. La théorie le fait avec presque toutes les mains.')) + many;
+}
+
+/** Le prix : ce qu'il faut, ce qu'on a. */
+function price(a, fold) {
+  const have = tr(`You need ${pct(a.need)} to call, and your hand has about ${pct(a.eq)}`, `Il faut ${pct(a.need)} de chances pour suivre, et votre main en a environ ${pct(a.eq)}`), more = Math.round(a.eq * 100) - Math.round(a.need * 100);
+  if (!fold) return more >= 0 ? have + '.' : a.outs ? have + tr(', but you will win more when your draw comes in.', ', mais vous gagnerez davantage quand le tirage rentrera.') : have + tr(': it is very close.', ' : c’est très serré.');
+  return more < 0 ? have + '.' : a.allin || a.street === 5 ? have + tr(': it is very close.', ' : c’est très serré.') : have + tr(' on paper. With more bets to come, it will not get to use them all.', ' sur le papier. Avec d’autres mises à venir, elle ne pourra pas toutes les utiliser.');
+}
+
+function why(a, x) {
+  const r = role(a, x.type === 'raise'), river = a.street === 5, k = part(a, x), big = x.allin || k > 0.45, solo = a.opps < 2, they = tr(solo ? 'they fold' : 'everyone folds', solo ? 'l’autre se couche' : 'tous se couchent'), outs = tr(`${a.outs} cards complete it`, `${a.outs} cartes le complètent`);
+  if (!a.facing && x.type === 'raise') {
+    if (r === 'v') return `${beats(a)}${tr(':', ' :')} ` + (big ? tr('bet for value', 'misez pour vous faire payer') + (a.wet && !river ? tr(', and make the draws pay.', ', et faites payer les tirages.') : tr(', and build the pot.', ', et faites grossir le pot.')) : tr('bet for value, small enough to be called by weaker hands.', 'misez pour vous faire payer, assez petit pour que de moins bonnes suivent.'));
+    if (r === 'd') return tr(`Your draw makes a good semi-bluff: you win if ${they}, and also if it comes in (${outs}).`, `Votre tirage fait un bon semi-bluff : vous gagnez si ${they}, et aussi s’il rentre (${outs}).`);
+    if (r === 'm') return `${beats(a)}${tr(':', ' :')} ` + (river ? tr('a bet can still be called by slightly worse ones.', 'une mise peut encore être payée par des mains un peu moins bonnes.') : tr('betting makes weaker hands pay to see the next card.', 'miser fait payer la carte suivante aux mains moins bonnes.'));
+    return tr(`This hand rarely wins at showdown, which makes it a good bluff. At this size, the bluff pays if ${they} more than ${pct(k / (1 + k))} of the time.`, `Cette main gagne rarement à l’abattage, c’est ce qui en fait un bon bluff. À cette taille, il rapporte si ${they} plus de ${pct(k / (1 + k))} du temps.`);
+  }
+  if (!a.facing) {
+    if (r === 'v') return a.ip && river ? tr('Your hand is good, but few weaker hands would pay a bet: checking takes you straight to the showdown.', 'Votre main est bonne, mais peu de moins bonnes paieraient une mise : checker mène droit à l’abattage.') : a.ip ? tr('Your hand is good, but checking some good hands keeps your checks from looking weak.', 'Votre main est bonne, mais checker parfois une bonne main évite que vos checks aient l’air faibles.') : tr(`Your hand is good: check anyway, ${solo ? 'your opponent' : 'the others'} will often bet for you, and you can call or raise.`, `Votre main est bonne : checkez quand même, ${solo ? 'l’autre misera' : 'les autres miseront'} souvent à votre place, et vous pourrez suivre ou relancer.`);
+    if (r === 'd') return a.ip ? tr(`Checking shows you the next card for free: your draw needs it (${outs}).`, `Checker montre la carte suivante gratuitement : votre tirage en a besoin (${outs}).`) : tr(`You have a draw (${outs}): check, then call if the price is right.`, `Vous avez un tirage (${outs}) : checkez, puis suivez si le prix est bon.`);
+    if (r === 'm') return tr('Average hand: a bet would make worse hands fold and better ones call. Check and try to reach the showdown cheaply.', 'Main moyenne : une mise ferait coucher les moins bonnes et payer les meilleures. Checkez, et essayez d’aller à l’abattage pour pas cher.');
+    return river ? tr('This hand beats almost nothing, but it is not among the best bluffs either: give up.', 'Cette main ne bat presque rien, sans être parmi les meilleurs bluffs : abandonnez.') : tr('This hand has little to hope for. The theory prefers to bluff with draws: check, and give up if they bet.', 'Cette main a peu d’espoir. La théorie préfère bluffer avec des tirages : checkez, et abandonnez si l’autre mise.');
+  }
+  // face à une mise
+  if (x.type === 'fold') return price(a, true);
+  if (x.type === 'raise') return r === 'v' ? `${beats(a)}${tr(', even after this bet: raise for value.', ', même après cette mise : relancez pour vous faire payer.')}` : r === 'd' ? tr(`Your draw makes a good bluff-raise: you win if ${they}, and also if it comes in (${outs}).`, `Votre tirage fait une bonne relance en bluff : vous gagnez si ${they}, et aussi s’il rentre (${outs}).`) : tr('The theory raises some hands of this kind, so that your raises are not only strong hands.', 'La théorie relance quelques mains de ce genre, pour que vos relances ne soient pas toutes des mains fortes.');
+  const mdf = a.kind === 'duel' && !a.raised && a.mdf < 0.8 ? tr(` At this size, if you fold more than ${pct(1 - a.mdf)} of your hands, any bluff makes money.`, ` À cette taille, si vous couchez plus de ${pct(1 - a.mdf)} de vos mains, n’importe quel bluff rapporte.`) : '';
+  return (a.allin ? '' : r === 'v' ? (river ? tr('Strong hand, but only better ones would call a raise. ', 'Main forte, mais seules de meilleures mains paieraient une relance. ') : tr('Strong hand, but raising would mostly make the weaker ones fold: call and let them keep betting. ', 'Main forte, mais relancer ferait surtout coucher les moins bonnes : suivez et laissez l’autre continuer. ')) : r === 'd' ? tr(`You have a draw (${outs}). `, `Vous avez un tirage (${outs}). `) : r === 'm' ? tr('Your hand beats the bluffs and loses to the strong bets: call, do not raise. ', 'Votre main bat les bluffs et perd contre les vraies mains : suivez, ne relancez pas. ') : '') + price(a, false) + (r === 'm' || r === 'a' ? mdf : '');
+}
+
+/** Ce que le coach dit au joueur : { act: 'fold' | 'check' | 'call' | 'raise', to, t: [l'action, la place, la raison] }. */
+export function advice(a, cards) {
+  const x = choice(a), t = a.street ? [order(a, x), place(a, x.type), why(a, x)] : preflop(a, x, cards);
+  t[0] += other(a, x);
+  return { act: x.type, to: x.to, t };
+}
+
+/* ---------- Revue ---------- */
+/** Photo d'une décision au moment où elle est prise. to : montant total misé. */
+export const snapshot = (g, p, type, to, a) => ({ street: g.street, cards: p.cards.slice(), board: g.board.slice(), type: type === 'call' && a.acts.some(x => x.type === 'check') ? 'check' : type, to: type === 'raise' ? to : 0, a });
+
+/** v : ok, near (discutable) ou leak (erreur). t : le verdict ; why : la raison ; ch : le chapitre du cours à relire. */
 export function judge(d) {
-  const mine = d.type === 'raise' ? 'raise' : d.type === 'fold' ? 'fold' : 'call', nom = tr({ fold: 'fold', call: 'call', raise: 'raise' }, { fold: 'se coucher', call: 'suivre', raise: 'relancer' });
-  if (d.street === 'preflop' && d.eq == null) {
-    const { label, action, mix } = preflopAdvice(d.sit, d.cards, d.free), want = action === 'check' ? 'call' : action, p = mix[{ fold: 0, call: 1, raise: 2 }[mine]];
-    if (mine === want) return { v: 'ok', t: tr(`${label}: ${action === 'check' ? 'checking was free' : `${nom[want]}, like the pros`}.`, `${label} : ${action === 'check' ? 'checker était gratuit' : `${nom[want]}, comme les pros`}.`) };
-    if (d.free) return mine === 'fold' ? { v: 'leak', ch: 1, t: tr('You folded when checking was free.', 'Couché alors que checker était gratuit.') } : p > 0.3 ? { v: 'ok', t: tr(`${label}: strong enough to raise.`, `${label} : assez forte pour relancer.`) } : { v: 'near', ch: 2, t: tr(`${label}: checking was free, raising builds the pot with an average hand.`, `${label} : checker était gratuit, relancer grossit le pot avec une main moyenne.`) };
-    if (p >= 0.3) return { v: 'ok', t: tr(`${label}: pros also hesitate between ${nom[mine]} and ${nom[want]}.`, `${label} : les pros hésitent aussi entre ${nom[mine]} et ${nom[want]}.`) };
-    if (p >= 0.1) return { v: 'near', ch: 2, t: tr(`${label}: ${nom[want]} is more common, ${nom[mine]} is defensible.`, `${label} : ${nom[want]} est plus courant, ${nom[mine]} se défend.`) };
-    if (d.sit[0] === 'o' && mine === 'call') return { v: 'leak', ch: 2, t: tr(`${label}: calling the big blind without raising is almost always a mistake. The right play was to ${nom[want]}.`, `${label} : suivre la grosse blind sans relancer est presque toujours une erreur. Il fallait ${nom[want]}.`) };
-    return { v: 'leak', ch: 2, t: tr(`${label}: the right play was to ${nom[want]}, not ${nom[mine]}.`, `${label} : il fallait ${nom[want]}, pas ${nom[mine]}.`) };
+  const { a } = d, x = choice(a), { act, t } = advice(a, d.cards), why = t.slice(1), p = x.by[d.type] || 0, V = VERB(a);
+  const mine = a.acts.filter(y => y.type === d.type).sort((y, z) => Math.abs(Math.log((y.to || 1) / (d.to || 1))) - Math.abs(Math.log((z.to || 1) / (d.to || 1))))[0], loss = Math.max(0, mine?.loss ?? 1);
+  const ch = d.street === 'preflop' ? 2 : a.facing ? 4 : 3, want = low(order(a, x)).replace(/\.$/, '');
+  if (d.type === 'fold' && a.acts.some(y => y.type === 'check')) return { v: 'leak', ch: 1, t: tr('You folded when checking was free.', 'Couché alors que checker était gratuit.'), why };
+  const best = a.acts.filter(y => y.type === 'raise').sort((y, z) => z.p - y.p)[0];
+  if (d.type === 'raise' && p >= 0.2 && !best.allin && (d.to > best.to * 2.2 || d.to < best.to / 2.2) && loss > 0.03) return { v: 'near', ch, t: tr(`${cap(V.raise)} is right, but not this size. The theory would go to ${best.to}.`, `${cap(V.raise)} est correct, mais pas à cette taille. La théorie irait à ${best.to}.`), why };
+  if (d.type === act) {
+    return { v: 'ok', t: tr(`${cap(V[act])}: the theory’s choice.`, `${cap(V[act])} : le choix de la théorie.`), why };
   }
-  if (d.eq == null) return { v: 'near', t: tr('You decided before the calculation finished, so this one is not graded.', 'Décision prise avant la fin du calcul, non évaluée.') };
-  const e = pct(d.eq), n = pct(d.need || 0);
-  if (d.toCall > 0) {
-    if (mine === 'fold' && d.eq > d.need + 0.1) return { v: 'leak', ch: 4, t: tr(`You folded with a ${e}% chance of winning, when ${n}% was enough.`, `Couché avec ${e} % de chances de gagner, alors que ${n} % suffisaient.`) };
-    if (mine === 'raise' && d.eq < d.need - 0.04) return { v: 'near', ch: 3, t: tr(`You raised with a ${e}% chance of winning: a bluff, profitable only if they fold often enough.`, `Relance avec ${e} % de chances de gagner : un bluff, rentable seulement si l’autre se couche assez.`) };
-    if (mine === 'call' && d.eq < d.need - (d.draw ? 0.12 : 0.07)) return { v: 'leak', ch: 4, t: tr(`You called with a ${e}% chance of winning, when you needed ${n}%.`, `Payé avec ${e} % de chances de gagner, alors qu’il en fallait ${n} %.`) };
-    if (mine === 'call' && d.rel > 0.85) return { v: 'near', ch: 3, t: tr(`You called with a ${e}% chance of winning: a raise would have built the pot.`, `Suivi avec ${e} % de chances de gagner : une relance aurait fait grossir le pot.`) };
-    return { v: 'ok', t: tr(`${e}% chance of winning, ${n}% needed: a sound decision.`, `${e} % de chances de gagner pour ${n} % nécessaires : décision cohérente.`) };
-  }
-  if (mine === 'fold') return { v: 'leak', ch: 1, t: tr('You folded when checking was free.', 'Couché alors que checker était gratuit.') };
-  if (mine === 'call' && d.rel > 0.75) return { v: 'near', ch: 3, t: tr(`You checked with a ${e}% chance of winning: a bet would have been called.`, `Check avec ${e} % de chances de gagner : une mise aurait été payée.`) };
-  if (mine === 'raise' && d.rel < 0.35 && !d.draw) return { v: 'near', ch: 3, t: tr(`You bet with a ${e}% chance of winning: a bluff, profitable only if they fold often enough.`, `Mise avec ${e} % de chances de gagner : un bluff, rentable seulement si les autres se couchent assez.`) };
-  return { v: 'ok', t: tr(`${e}% chance of winning: a reasonable choice.`, `${e} % de chances de gagner : choix raisonnable.`) };
+  if (a.sit?.[0] === 'o' && a.sit !== 'oSB' && !a.limps && d.type === 'call') return { v: 'leak', ch, t: tr(`Calling first is almost never right: raise or fold. The theory’s choice: ${want}.`, `Suivre en premier n’est presque jamais bon : relancez ou couchez-vous. Le choix de la théorie : ${want}.`), why };
+  if (p >= 0.2 || (p >= 0.05 && loss < 0.02)) return { v: 'ok', t: tr(`${cap(V[d.type])} is fine: the theory does it ${often(p)}, and prefers to ${want}.`, `${cap(V[d.type])} se défend : la théorie le fait ${often(p)}. Son premier choix : ${want}.`), why };
+  if (p >= 0.08 || loss < 0.06) return { v: 'near', ch, t: tr(`The theory rarely does this here. Its choice: ${want}.`, `La théorie fait rarement cela ici. Son choix : ${want}.`), why };
+  return { v: 'leak', ch, t: tr(`Not what the theory wants here. Its choice: ${want}.`, `Ce n’est pas ce que veut la théorie ici. Son choix : ${want}.`), why };
 }

@@ -47,8 +47,9 @@ function matrix(H0, H1, board, info, runs) {
  * pot : tout ce qui est déjà au milieu, mises du tour comprises ; bets : mises du tour ; stacks : tapis restants.
  * turn : qui doit parler ; hand : sa main ; ranges : poids des 1 326 mains de chacun, cartes connues retirées.
  * exploit : { fold, p } si l'adversaire a une habitude face aux mises : il se couche dans une part `fold` des cas, et on le croit avec un poids p.
+ * sizes : tailles de mise au choix, { bet, raise } en part du pot (sinon celles du Pro).
  */
-export function solve({ board, info, pot, bets, stacks, ranges, turn, hand, raises = 0, iters = 120, hands = 60, runs = 40, exploit = null }) {
+export function solve({ board, info, pot, bets, stacks, ranges, turn, hand, raises = 0, iters = 120, hands = 60, runs = 40, exploit = null, sizes: S0 = null }) {
   const order = Array.from({ length: N }, (_, i) => i).filter(i => info.pct[i] >= 0).sort((x, y) => info.pct[x] - info.pct[y]);
   const H = ranges.map(w => sample(w, order, hands));
   if (H.some(h => h.length < 2)) return null;
@@ -67,7 +68,7 @@ export function solve({ board, info, pot, bets, stacks, ranges, turn, hand, rais
     acts.push(due > 0 ? { t: 'call', to: leaf(put(due), -1) } : { t: 'check', to: p === 0 ? build(1, x, r) : leaf(x, -1) });
     const eff = Math.min(left - due, opp);
     if (eff > 0 && r < 3) {
-      const all = P + due, sizes = (due > 0 ? [0.8] : r ? [0.6] : board.length === 5 ? [0.4, 0.8, 1.3] : [0.35, 0.75]).map(k => k * all).filter(a => a < eff * 0.75);
+      const all = P + due, sizes = (S0 ? (due > 0 ? S0.raise : S0.bet) : due > 0 ? [0.8] : r ? [0.6] : board.length === 5 ? [0.4, 0.8, 1.3] : [0.35, 0.75]).map(k => k * all).filter(a => a < eff * 0.75);
       if (eff <= all * (due > 0 ? 2 : 1.6) || !sizes.length) sizes.push(eff);
       for (const a of sizes) acts.push({ t: 'raise', k: a / all, amt: due + a, allin: a === eff, to: build(q, put(due + a), r + 1) });
     }
@@ -126,6 +127,8 @@ export function solve({ board, info, pot, bets, stacks, ranges, turn, hand, rais
   strategy(root, root.S);
   const L = len[turn];
   return {
+    /** L'équité moyenne de toute la range de celui qui parle : au-dessus de 0,5, le board l'avantage. */
+    adv: () => { let s = 0, c = 0; for (let k = 0; k < n * m; k++) if (ok[k]) { s += eq[k]; c++; } return c ? (turn === 0 ? s / c : 1 - s / c) : 0.5; },
     acts: root.acts.map((a, i) => ({ type: a.t, k: a.k, amt: a.amt, allin: !!a.allin, p: root.cur[i * L + me], ev: root.us[i][me] / Math.max(1e-6, mass) })),
     /** Ce qu'un adversaire parfait gagnerait de plus contre cette stratégie, en part du pot (0 : équilibre). */
     gap: () => { let s = 0; for (const who of [0, 1]) { const dot = v => v.reduce((x, y, i) => x + y * W[who][i], 0); s += dot(walk(root, who, W[1 - who], W[who], 0, 'best')) - dot(walk(root, who, W[1 - who], W[who], 0, 'avg')); } return s / P0; },

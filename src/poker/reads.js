@@ -47,11 +47,11 @@ const cached = (k, f) => { if (!memo.has(k)) { if (memo.size > 60) memo.clear();
 export const infoOf = board => cached('b' + board.map(idOf).join(), () => boardInfo(board));
 const tilt = (p, m) => p * m / (p * m + 1 - p);
 
-/** Poids des 1 326 mains que peut avoir le joueur `id`, vu ses actions. Seules les cartes communes sont retirées. */
-export function rangeOf(g, id) {
-  const mine = g.hist.filter(h => h.i === id), key = `r${g.hand}.${id}.${g.board.map(idOf).join()}.${mine.map(h => (h.k || h.s) + h.a + (h.x ? h.x.size.toFixed(2) + h.x.spr.toFixed(2) : '')).join()}.${Object.values(g.stats[id]).join()}`;
+/** Poids des 1 326 mains que peut avoir le joueur `id`, vu ses actions. Seules les cartes communes sont retirées. stats : ses habitudes ; newStats() donne la range d'un pro. */
+export function rangeOf(g, id, stats = g.stats[id]) {
+  const mine = g.hist.filter(h => h.i === id), key = `r${g.hand}.${id}.${g.board.map(idOf).join()}.${mine.map(h => (h.k || h.s) + h.a + (h.x ? h.x.size.toFixed(2) + h.x.spr.toFixed(2) : '')).join()}.${Object.values(stats).join()}`;
   return cached(key, () => {
-    const w = new Float32Array(N).fill(1), st = styleOf(g.stats[id]), cls = new Float32Array(169), f = [];
+    const w = new Float32Array(N).fill(1), st = styleOf(stats), cls = new Float32Array(169), f = [];
     for (const h of mine) {
       if (h.s === 'preflop') {
         for (let c = 0; c < 169; c++) {
