@@ -10,13 +10,14 @@ import { homeView } from './home.js';
 import * as L from './learn.js';
 import { applySettings, options, setLang } from './options.js';
 import { arm, sfx } from './sfx.js';
+import { solitaireView } from './solitaire.js';
 import * as S from './special.js';
 import { tableView } from './table.js';
 import * as T from './train.js';
 
 // [onglet allumé, vue, titre]
 const ROUTES = {
-  home: ['home', homeView, ''], play: ['home', tableView, 'Table'],
+  home: ['home', homeView, ''], play: ['home', tableView, 'Table'], solitaire: ['home', solitaireView, 'Solitaire'],
   learn: ['learn', L.learnView, tr('Course', 'Cours')], legends: ['learn', L.legendsView, tr('Legends', 'Légendes')], quiz: ['quiz', L.quizView, 'Quiz'],
   train: ['train', T.trainView, tr('Practice', 'Exercices')], pre: ['train', T.preView, tr('Starting hands', 'Mains de départ')], drill: ['train', T.drillView, tr('Math drills', 'Calculs')], ranges: ['train', T.rangesView, tr('Starting hand chart', 'Grille de départ')],
   sit: ['train', T.situationsView, 'Situations'], sim: ['train', T.simView, tr('Simulator', 'Simulateur')], probas: ['train', T.probasView, tr('Probabilities', 'Probabilités')],
@@ -27,7 +28,7 @@ let leave = null;
 function route() {
   const [, name = 'home', arg] = location.hash.split('/'), r = ROUTES[name] || ROUTES.home, app = $('#app');
   leave?.(); closeTip();
-  document.body.classList.toggle('full', name === 'play' || name === 'run');
+  document.body.classList.toggle('full', ['play', 'run', 'solitaire'].includes(name));
   document.title = (r[2] ? r[2] + ' · ' : '') + NAME;
   $$('#nav a').forEach(a => { const on = a.dataset.r === r[0]; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   app.replaceChildren(); scrollTo(0, 0);

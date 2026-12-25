@@ -73,13 +73,13 @@ small{font-size:14px}
 .todo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:9px 9px 9px 14px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-decoration:none;line-height:1.25}
 .todo small,.extra small{display:block}.todo small{color:var(--mut)}
 .extra{display:flex;align-items:center;gap:14px;padding-top:14px;border-top:1px solid var(--hair);text-decoration:none;line-height:1.3}
-.extra svg{display:block}.extra b{font:700 17px/1.2 var(--title)}.extra small{color:#ffffffd9;margin-top:3px}
+.extra svg{display:block}.extra .mini{width:36px;margin:0 8px}.extra b{font:700 17px/1.2 var(--title)}.extra small{color:#ffffffd9;margin-top:3px}
 @media (min-width:900px){
   .home{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px 64px;min-height:calc(100dvh - 64px);padding:32px;align-items:center;align-content:space-evenly}
   .next{grid-template-columns:auto minmax(0,1fr);gap:0 36px}.next .seg{flex-wrap:nowrap}.next .seg button{padding-inline:8px;font-size:15px}.next .what{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
   .two{grid-row:auto}.two .card{width:158px}.two .card+.card{margin-left:-96px;margin-top:22px}
   .next h1{font-size:40px;align-self:auto}.next h1+p{align-self:auto}.next :is(.soft,.but){text-align:left}
-  .path h2{margin-bottom:18px;font-size:24px}.piles{gap:18px}.piles .card{max-width:120px}.extra{grid-column:1/-1;padding-top:26px}
+  .path h2{margin-bottom:18px;font-size:24px}.piles{gap:18px}.piles .card{max-width:120px}.extra{padding-top:26px}
 }
 
 @media (max-width:389px){.next h1{font-size:25px}.seg button{padding-inline:6px!important;font-size:15px}}
@@ -87,7 +87,7 @@ small{font-size:14px}
 @media (orientation:landscape) and (max-height:520px) and (max-width:899px){
   body{padding-bottom:0}#top{height:46px;padding:0 8px}#brand span,#lang{display:none}
   #nav{position:absolute;inset:0 104px auto 50px;height:46px;padding:0;background:none;border:0}#nav a{flex-direction:row;gap:6px;margin-top:6px;font-size:14px}#nav i{font-size:17px}
-  .home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;align-items:center}.extra{grid-column:1/-1}.two .card{width:82px}.next h1{font-size:23px}.next{gap:10px 14px}.next p{font-size:14.5px}.seg button{padding-inline:4px;font-size:14px}.piles .card{max-width:66px}.path h2{font-size:18px}
+  .home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;align-items:center}.two .card{width:82px}.next h1{font-size:23px}.next{gap:10px 14px}.next p{font-size:14.5px}.seg button{padding-inline:4px;font-size:14px}.piles .card{max-width:66px}.path h2{font-size:18px}
 }
 
 /* Sélecteur à une ligne */

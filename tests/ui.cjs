@@ -1,5 +1,5 @@
 // Parties complètes jouées au clic dans un vrai navigateur, sur quatre écrans. Demande Playwright.
-// Usage : node tests/ui.cjs [dossier] [secondes] [table|special]   (par défaut : www, 30 secondes, les deux)
+// Usage : node tests/ui.cjs [dossier] [secondes] [table|special|solitaire]   (par défaut : www, 30 secondes, tout)
 // LANGUE=fr joue en français ; sans elle, en anglais, et aucun texte français ne doit apparaître.
 // Vérifie qu'aucune erreur ne survient, que rien ne déborde, et qu'un rechargement reprend la partie à l'identique.
 const { chromium } = require('playwright');
@@ -15,7 +15,7 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); fs.createReadStream(f).pipe(r);
 });
 
-const PROFILE = { tuto: { t1: 1, t2: 1, t3: 1, hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, musique: true, volume: 0.1, rapide: true, vibre: true, dos: 'bleu', tapis: 'vert', tri: 'valeur' } };
+const PROFILE = { tuto: { t1: 1, t2: 1, t3: 1, t4: 1, hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, musique: true, volume: 0.1, rapide: true, vibre: true, dos: 'bleu', tapis: 'vert', tri: 'valeur' } };
 const SIZES = [['téléphone', 390, 780, true], ['petit téléphone', 360, 560, true], ['couché', 780, 360, true], ['PC', 1366, 700, false]];
 const T = { timeout: 3000 };
 
@@ -136,11 +136,48 @@ async function special(browser, size, i) {
   return [`${size[0]}, mode spécial : ${seen.mains} mains, ${seen.boutiques} boutiques, ${seen.pertes} défaites, ${seen.victoires} victoires, ${seen.reprises} reprises [${[...seen.phases].join(', ')}]`, errs];
 }
 
+/** Deux donnes gagnées en suivant une solution : au toucher quand la carte va d'elle-même au bon endroit, sinon en la glissant. */
+async function solitaire(browser, size, i) {
+  const { ctx, p, errs } = await open(browser, size), seen = { coups: 0, glisses: 0, gagnees: 0, reprises: 0 };
+  const R = await import('../src/solitaire/rules.js'), V = await import('../src/solitaire/solver.js');
+  const state = () => p.evaluate(() => JSON.parse(localStorage['ha:solitaire'])), where = c => p.evaluate(c => { const r = document.querySelectorAll('.sc1')[c].getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, c);
+  const still = () => p.waitForFunction(() => !document.getAnimations().some(a => a.effect?.target?.closest?.('.stage2')));
+  try {
+    await p.goto(base); await look(p, errs, 'accueil'); await p.click('a[href="#/solitaire"]', T);
+    for (const draw of i % 2 ? [1, 3] : [3, 1]) {
+      await p.locator('.soli .tbar .btn').nth(1).click(T); await dialogOk(p, errs, 'nouvelle donne'); await p.locator('.newsoli .seg button').nth(draw === 1 ? 0 : 1).click(T); await p.click('.dlg .go', T);
+      let g = await state(); if (g.draw !== draw || g.m.length) errs.add('la nouvelle donne ne commence pas à zéro');
+      const S = R.deal(g.n, draw), way = V.solve(S, 40000); if (!way) { errs.add('donne sans solution : ' + g.n); break; }
+      for (const [k, m] of way.entries()) {
+        await still(); await look(p, errs, 'solitaire', '.sc1,.sl,.soctl .btn');
+        if (k === 20) { await p.click('#s-hint', T); if (!await p.$('.soli .hint')) errs.add('indice absent'); }
+        if (k === 30) { await p.click('#s-undo', T); await still(); if ((await state()).m.length !== k - 1) errs.add('annuler ne retire pas un coup'); const z = way[k - 1]; await p.evaluate(async z => { const g = JSON.parse(localStorage['ha:solitaire']); g.m.push(z); sessionStorage.s = JSON.stringify(g); }, z); await p.evaluate(() => { location.hash = '#/home'; }); await p.waitForSelector('.home'); await p.evaluate(() => { localStorage['ha:solitaire'] = sessionStorage.s; }); await p.reload(); await p.click('a[href="#/solitaire"]', T); await still(); seen.reprises++; }
+        if (await p.locator('#s-end').isVisible()) { await p.click('#s-end', T); break; }
+        const c = R.cards(S, m)[0];
+        if (m[0] < 0) { S.w < S.t.length ? await p.locator('.sc1').nth(S.t[S.w]).click(T) : await p.click('.stock', T); } else {
+          const [x, y, w, ht] = await where(c), a = R.target(S, m[0], m[2]), h = Math.min(8, ht / 8);
+          if (a && a[1] === m[1] && k % 3) await p.mouse.click(x + w / 2, y + h); else {
+            const to = m[1] >= R.BASE ? await p.locator('.sl.base').nth(R.suit(c)).boundingBox() : S.cols[m[1]].c.length ? await where(S.cols[m[1]].c.at(-1)).then(([x, y]) => ({ x, y: y + 15 })) : await p.locator('.sl.col').nth(m[1]).boundingBox();
+            await p.mouse.move(x + w / 2, y + h); await p.mouse.down(); await p.mouse.move(x + w / 2 + 20, y + h + 20, { steps: 2 }); await p.mouse.move(to.x + w / 2, to.y + h, { steps: 3 }); await p.mouse.up(); seen.glisses++;
+          }
+        }
+        R.play(S, m); seen.coups++;
+        g = await state(); if (g.m.length !== k + 1 || String(g.m[k]) !== String(m)) { errs.add(`coup ${k + 1} : ${g.m[k]} joué au lieu de ${m} (${g.m.length} coups)`); break; }
+      }
+      await p.waitForSelector('.dlg', { timeout: 20000 }); await dialogOk(p, errs, 'gagné'); if ((await state()).done) seen.gagnees++; else errs.add('partie non gagnée');
+      if ((await p.textContent('.dlg h2')) !== (FR ? 'Partie gagnée' : 'You won')) errs.add('titre de fin inattendu'); await p.keyboard.press('Escape');
+    }
+    const st = await p.evaluate(() => JSON.parse(localStorage['ha:patience'])); if (st[1]?.w !== 1 || st[3]?.w !== 1) errs.add('statistiques : ' + JSON.stringify(st));
+  } catch (e) { errs.add('bloqué : ' + e.message.split('\n').slice(0, 2).join(' | ')); await p.screenshot({ path: `${SHOTS}/bloque-solitaire-${size[0]}.png` }); }
+  await ctx.close();
+  return [`${size[0]}, solitaire : ${seen.gagnees} donnes gagnées, ${seen.coups} coups dont ${seen.glisses} glissés, ${seen.reprises} reprises`, errs];
+}
+
 let base = '';
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}/`;
   const b = await chromium.launch();
-  const jobs = [...(ONLY === 'special' ? [] : SIZES.map(s => table(b, s))), ...(ONLY === 'table' ? [] : SIZES.map((s, i) => special(b, s, i)))];
+  const jobs = [['table', table], ['special', special], ['solitaire', solitaire]].filter(([k]) => !ONLY || k === ONLY).flatMap(([, f]) => SIZES.map((s, i) => f(b, s, i)));
   const all = await Promise.all(jobs);
   await b.close(); server.close(); server.closeAllConnections();
   for (const [t, errs] of all) { console.log((errs.size ? '✗ ' : '✓ ') + t); errs.forEach(e => console.log('    ' + e)); }

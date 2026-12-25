@@ -1,0 +1,22 @@
+/* Le solitaire : tout est placé par le script, le navigateur anime les trajets. */
+.soli{position:relative;display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:var(--felt);user-select:none;-webkit-user-select:none}
+.sttl{padding:0 6px 0 2px;font:700 17px/1 var(--title)}
+.stage2{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;touch-action:none}
+.stage2>*{position:absolute;left:0;top:0;width:var(--cw,50px);aspect-ratio:71/100;border-radius:5%}
+.sl{margin:0;padding:0;border:0;background:none;color:inherit}
+.sl:is(.stock,.waste,.col){box-shadow:inset 0 0 0 1.5px #ffffff4d}.sl.waste{box-shadow:none}
+.sl .face{display:block;width:100%;height:100%}
+.sl i{font:400 calc(var(--cw)*.5)/1 "Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",sans-serif;color:#ffffffa6}
+.sc1{touch-action:none;transition:transform .17s ease-out}
+.sc1.still{transition:none}
+.sc1.drag{filter:drop-shadow(0 6px 5px #0006)}
+.sc1 .face{pointer-events:none}
+.sc1.non .face{animation:non .28s}
+@keyframes non{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.soli .hint{outline:3px solid var(--yellow);outline-offset:0}
+.soctl{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px calc(10px + var(--sab));background:var(--felt-2)}
+.soctl .btn{min-height:50px}.soctl [hidden]{display:none}
+.newsoli{display:grid;gap:10px}.newsoli .seg{background:#e9ebef}.newsoli p{margin:0!important}
+@media (max-width:479px){.sttl{display:none}.soli .tbar .btn{padding-inline:7px;font-size:14.5px}.soli .blinds{font-size:14px}}
+@media (min-width:900px) and (min-height:521px){.soctl{display:flex;justify-content:center;padding:12px}.soctl .btn{min-width:180px}.stage2{margin-top:10px}}
+@media (orientation:landscape) and (max-height:520px){.soli{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 104px}.soli .tbar{grid-column:1/-1;height:42px}.soli .tbar .btn{min-height:38px}.soctl{grid-template-columns:minmax(0,1fr);align-content:end;padding:8px}.soctl .btn{padding-inline:4px}}

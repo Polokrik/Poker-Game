@@ -6,11 +6,12 @@ Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui on
 
 **Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « Français » en haut de page ou dans les options.
 
-- **Table** : quatre niveaux (Découverte, Club, Semi-pro, Pro) ou vos cinq adversaires au choix. Touchez un joueur pour voir ses habitudes et deviner son profil.
+- **Table** : quatre niveaux (Découverte, Club, Semi-pro, Pro) ou vos cinq adversaires au choix. Touchez un joueur pour voir ses habitudes et deviner son profil. Le bouton du donneur avance d'une place à chaque main : votre position change donc à chaque main, comme à une vraie table.
 - **Cours** : six chapitres et les grands coups de l'histoire du poker.
 - **Exercices** : mains de départ, calculs, grilles, situations de la plus fréquente à la plus rare, simulateur, probabilités.
 - **Quiz** par chapitre.
 - **Mode spécial, Carte mère** : un roguelike de poker. Six cartes, un flop ; abattre tôt rapporte plus, attendre améliore la main. Huit disques à nettoyer, 47 extensions.
+- **Solitaire** : la patience classique (Klondike), une ou trois cartes à la fois, au toucher ou en glissant. Pour la détente : elle n'apprend pas le poker.
 
 Les jetons sont fictifs : rien ne se gagne, rien ne s'achète à la table.
 
@@ -61,11 +62,14 @@ Il dit ce que recommande la théorie à votre place, et pourquoi : la position e
 
 La théorie rapporte plus contre de bons joueurs, et **moins contre des débutants** : elle bluffe des gens qui ne se couchent pas. C'est le prix d'un jeu équilibré. Pour profiter d'un défaut précis, il faut lire la fiche du joueur.
 
+## Le solitaire
+Une donne n'est proposée que si le programme lui a trouvé une solution (`src/solitaire/solver.js`). La même recherche donne les indices et finit la partie quand plus rien n'est caché : **les indices connaissent donc les cartes cachées**. Quand elle ne trouve rien, la partie n'est pas forcément perdue, elle a seulement arrêté de chercher.
+
 ## Développer
 ```bash
 npm install
 npm start            # http://localhost:8080
-npm test             # règles, adversaires, coach, cours, mode spécial
+npm test             # règles, adversaires, coach, cours, mode spécial, solitaire
 npm run build        # www/ : le site
 npm run test:ui      # parties jouées au clic sur 4 écrans, à partir de www/ (demande Playwright) ; LANGUE=fr pour le français
 npm run bots 6000 novice,prudent,tete,regulier,semi,pro -- --vite   # mesure le niveau des adversaires
@@ -73,7 +77,7 @@ npm run simulate 40 standard 0                                      # équilibra
 node scripts/entrainer-bots.mjs <phh-dataset/data/pluribus>         # refait src/poker/data.js
 node scripts/icones.cjs                                             # refait les icônes
 ```
-Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. Ni l'un ni l'autre ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés.
+Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. `src/solitaire/` : celles du solitaire. Aucun des trois ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés.
 
 **Langues.** Chaque texte s'écrit sur place dans les deux langues, `tr('English', 'français')` (`src/lang.js`) ; le cours et le quiz ont un fichier par langue (`content.en.js`, `content.fr.js`). La langue est lue au chargement, donc en changer recharge la page. Les parties sauvegardées ne contiennent que des codes : une main commencée dans une langue continue dans l'autre. `tests/lang.test.mjs` vérifie qu'il ne reste pas de français dans la version anglaise et que les deux cours disent les mêmes chiffres.
 

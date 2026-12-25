@@ -1,13 +1,13 @@
 {
   "name": "holdem-academie",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Apprendre le Texas Hold'em en jouant",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "npx http-server . -p 8080 -c-1",
-    "test": "node --test tests/core.test.mjs tests/poker.test.mjs tests/lang.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/poker.test.mjs tests/lang.test.mjs tests/solitaire.test.mjs",
     "test:ui": "node tests/ui.cjs",
     "bots": "node scripts/simuler-bots.mjs",
     "simulate": "node scripts/simulate.mjs",
