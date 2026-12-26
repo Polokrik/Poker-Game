@@ -6,9 +6,11 @@ import { solve } from '../solitaire/solver.js';
 import { backSVG, faceSVG, slotSVG } from './cardart.js';
 import { cascade } from './cascade.js';
 import { closeTip, dialog, notify } from './dialog.js';
+import { glyph } from './art.js';
 import { $, $$, h, num, reduced } from './dom.js';
 import { options } from './options.js';
 import { P } from './profile.js';
+import { muteBtn } from './settings.js';
 import { buzz, sfx } from './sfx.js';
 import { store } from './store.js';
 
@@ -41,7 +43,7 @@ export function solitaireView(app) {
   const slot = (cls, html, on) => h(on ? 'button.sl' : 'div.sl', { class: cls, html, onclick: on || null, 'aria-label': on ? tr('Turn the stock over', 'Retourner le talon') : null });
   root = h('section.soli',
     h('header.tbar', h('a.btn.back', { href: '#/home', 'aria-label': tr('Leave the game', 'Quitter la partie') }, '←'), h('b.sttl', 'Solitaire'), h('span.blinds', { 'aria-live': 'off' }),
-      h('button.btn', { onclick: () => { sfx('clic'); menu(); } }, tr('New deal', 'Nouvelle donne')), h('button.btn', { onclick: async () => { sfx('clic'); await options(); if (root) paint(true); } }, 'Options')),
+      h('button.btn', { onclick: () => { sfx('clic'); menu(); } }, tr('New deal', 'Nouvelle donne')), muteBtn(), h('button.btn.ic', { 'aria-label': 'Options', html: glyph('reglages'), onclick: async () => { sfx('clic'); await options(); if (root) paint(true); } })),
     h('div.stage2', slot('stock', '<i>↻</i>', () => go(DRAW)), slot('waste'), [...SUITS].map(s => slot('base', slotSVG(s))), Array.from({ length: 7 }, () => slot('col', ''))),
     h('div.soctl', h('button.btn', { id: 's-undo', onclick: undo }, tr('Undo', 'Annuler')), h('button.btn', { id: 's-hint', onclick: hint }, tr('Hint', 'Indice')), h('button.btn.go', { id: 's-end', onclick: finish }, tr('Finish', 'Terminer'))));
   const stage = $('.stage2', root);
@@ -109,7 +111,7 @@ function go(m) {
   hush(); if (!G.m.length) bump(G.draw, s => { s.p++; });
   plan = plan && String(plan[0]) === String(m) ? plan.slice(1) : null; // l'indice suivi reste valable
   const up = play(S, m); G.m.push(m);
-  sfx(m[0] < 0 ? 'carte' : m[1] >= BASE ? 'choisir' : 'poser'); if (up >= 0) later(110, () => sfx('retourne')); buzz(8);
+  m[0] >= 0 && m[1] >= BASE ? sfx('monte', S.f[m[1] - BASE] - 1) : sfx(m[0] < 0 ? 'carte' : 'poser'); if (up >= 0) later(110, () => sfx('retourne')); buzz(8);
   if (won(S)) { G.done = true; bump(G.draw, s => { s.w++; if (!s.best || G.t < s.best) s.best = G.t; }); }
   keep(); paint();
   if (G.done) later(reduced() ? 50 : 420, celebrate);
@@ -197,7 +199,7 @@ async function menu() {
   if (r === 'same') { G = { v: 1, n: G.n, draw: G.draw, m: [], t: 0, done: false }; S = deal(G.n, G.draw); keep(); } else fresh(draw);
   plan = null; busy = false; timers.forEach(clearTimeout); timers.clear();
   els.forEach((e, c) => { e.classList.add('still'); e.style.transform = `translate(${box.stock[0]}px,${box.stock[1]}px)`; e.style.zIndex = c; }); void root.offsetWidth; // les cartes partent du talon
-  sfx('carte'); paint();
+  sfx('melange'); paint();
 }
 function keys(e) {
   if (!root || $('.veil') || e.ctrlKey || e.metaKey || e.altKey) return;

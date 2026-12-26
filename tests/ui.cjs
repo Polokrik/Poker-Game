@@ -8,14 +8,14 @@ const DIR = path.resolve(process.argv[2] || 'www'), BUDGET = (+process.argv[3] |
 const FR = process.env.LANGUE === 'fr', TITRES = FR ? ['Partie gagnée', 'Partie perdue', 'Sur mesure'] : ['Run won', 'Run lost', 'Custom'];
 const FRANCAIS = /[àâçèêëîïôûùœÀÉÈÊ«»]|[ \u00a0][:;?!%](\s|$)|\d,\d(?!\d\d)|\b(le|la|les|des|une|vous|votre|vos|avec|pour|dans|est|sont|carte|cartes|niveau|partie|jeu|mise|Ko)\b/m;
 const SHOTS = process.env.SHOTS || require('os').tmpdir();
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => {
   const f = path.join(DIR, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(DIR) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); fs.createReadStream(f).pipe(r);
 });
 
-const PROFILE = { tuto: { t1: 1, t2: 1, t3: 1, t4: 1, hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, musique: true, volume: 0.1, rapide: true, vibre: true, dos: 'bleu', tapis: 'vert', tri: 'valeur' } };
+const PROFILE = { tuto: { t1: 1, t2: 1, t3: 1, t4: 1, hello: 1, cards: 1, speed: 1, goal: 1, virus: 1, shop: 1 }, set: { son: true, volMus: 0.1, volume: 0.1, rapide: true, vibre: true, dos: 'bleu', tapis: 'vert', tri: 'valeur' } };
 const SIZES = [['téléphone', 390, 780, true], ['petit téléphone', 360, 560, true], ['couché', 780, 360, true], ['PC', 1366, 700, false]];
 const T = { timeout: 3000 };
 
@@ -48,9 +48,9 @@ async function dialogOk(p, errs, where) {
   if (await p.$eval('.dlg', d => { const r = d.getBoundingClientRect(); return d.scrollWidth > d.clientWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1; })) errs.add(`dialogue coupé : ${where}`);
 }
 
-const ROUTES = ['home', 'learn', ...[1, 2, 3, 4, 5, 6].map(i => 'learn/' + i), 'legends', 'train', 'pre', 'drill', 'ranges', 'sit', 'sim', 'probas', 'quiz', 'quiz/1', 'special'];
+const ROUTES = ['home', 'progress', 'learn', ...[1, 2, 3, 4, 5, 6].map(i => 'learn/' + i), 'legends', 'train', 'pre', 'drill', 'ranges', 'sit', 'sim', 'probas', 'quiz', 'quiz/1', 'special'];
 async function table(browser, size) {
-  const { ctx, p, errs } = await open(browser, size), seen = { mains: 0, tours: 0, reprises: 0, tables: new Set() };
+  const { ctx, p, errs } = await open(browser, size), seen = { mains: 0, tours: 0, relances: 0, reprises: 0, tables: new Set() };
   try {
     await p.goto(base);
     for (const r of ROUTES) {
@@ -58,13 +58,15 @@ async function table(browser, size) {
       if (await p.evaluate(() => document.querySelector('#app').innerText.trim().length) < 40) errs.add('page vide : ' + r);
       await look(p, errs, r);
     }
-    await p.evaluate(() => { location.hash = '#/home'; }); await p.click('.seg button:nth-child(4)', T); await p.click('.next .go', T);
+    await p.evaluate(() => { location.hash = '#/home'; });
+    for (const off of ['true', 'false']) { await p.click('#top .mute', T); if (await p.getAttribute('#top .mute', 'aria-pressed') !== off) errs.add('le bouton du son ne répond pas'); }
+    await p.click('.poker .go', T); await p.click('.lvlbtn', T); await p.click('.levels button:nth-child(4)', T);
     const end = Date.now() + BUDGET, state = () => p.evaluate(() => localStorage['ha:table']), done = () => p.evaluate(() => JSON.parse(localStorage['ha:play'] || '{}').hands || 0);
     let n = 0, sheets = 0;
     while (Date.now() < end || !sheets) {
       await p.waitForSelector('.ctl:not(.off) #a-call, #a-next, .off .btn.go', { timeout: 15000 });
       seen.tables.add((await p.textContent('.lvlbtn')).trim());
-      await look(p, errs, 'table', '.my .card,.slot5,.seat,.acts3 .btn,.coachbtn,.sizes button');
+      await look(p, errs, 'table', '.my .card,.slot5,.seat,.acts3 .btn,.coachbtn,.pot,.tbar .btn');
       n++;
       if (await p.$('#a-next')) {
         seen.mains++;
@@ -84,11 +86,17 @@ async function table(browser, size) {
       if (n % 3 === 0) { await p.click('.coachbtn', T); await p.waitForSelector('.say'); await look(p, errs, 'conseil', '.say'); await p.click('.say .go', T); }
       const pick = n % 7 === 0 ? '#a-raise' : n % 11 === 0 ? '#a-fold' : '#a-call', b = await p.$(pick + ':not([disabled])');
       await p.click(b ? pick : '#a-call', T);
+      if (b && pick === '#a-raise' && await p.locator('#a-go').isVisible().catch(() => false)) { // choisir un montant, revenir en arrière une fois, puis miser
+        await look(p, errs, 'relance', '.sizes button,.slide .btn,.slide input'); seen.relances++;
+        if (seen.relances === 1) { await p.click('#a-back', T); if (await p.locator('#a-go').isVisible()) errs.add('la relance ne se referme pas'); await p.click('#a-raise', T); }
+        await p.locator('.sizes button').nth(seen.relances % 3).click(T); await p.click('#a-go', T);
+      }
+      if (n % 9 === 0 && !await p.$('.veil')) { await p.locator('.tbl .tbar .btn').last().click(T); await dialogOk(p, errs, 'menu'); await p.locator('.menu button').first().click(T); await dialogOk(p, errs, 'historique'); await p.click('.dlg footer .go', T); }
     }
     if (seen.mains < 3) errs.add(`seulement ${seen.mains} mains jouées`);
   } catch (e) { errs.add('bloqué : ' + e.message.split('\n').filter(l => /Timeout|intercept|waiting for|Error/.test(l)).slice(0, 3).join(' | ')); await p.screenshot({ path: `${SHOTS}/bloque-table-${size[0]}.png` }); }
   await ctx.close();
-  return [`${size[0]}, table : ${seen.mains} mains, ${seen.tours} décisions, ${seen.reprises} reprises [${[...seen.tables].join(', ')}]`, errs];
+  return [`${size[0]}, table : ${seen.mains} mains, ${seen.tours} décisions, ${seen.relances} relances, ${seen.reprises} reprises [${[...seen.tables].join(', ')}]`, errs];
 }
 
 async function special(browser, size, i) {

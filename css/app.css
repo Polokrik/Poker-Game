@@ -36,58 +36,63 @@ small{font-size:14px}
 .btn.big{min-height:54px;font-size:18px;padding-inline:24px}
 .btn.quiet{background:none;border-color:transparent;color:#fff}
 .btn.quiet:active{background:#0003}
+.ic{width:44px;padding:0!important;flex:none}.ic svg{display:block}
+.mute[aria-pressed=true]{color:var(--yellow)}
 .link{background:none;border:0;padding:10px 0;color:var(--blue);text-decoration:underline}
 @media (hover:hover){.btn:hover:not(:disabled){background:#eef1f7}.btn.go:hover:not(:disabled){background:#2760d6}.btn.quiet:hover{background:#0003}}
 
 /* En-tête et navigation */
 #top{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;height:calc(54px + var(--sat));padding:var(--sat) 8px 0 14px;background:var(--felt-2)}
-#brand{margin-right:auto;display:flex;align-items:center;gap:9px;font:700 18px/1 var(--title);text-decoration:none}
+#brand{margin-right:auto;display:flex;align-items:center;gap:9px;font:700 18px/1 var(--title);text-decoration:none;white-space:nowrap}
 #brand svg{display:block}
-#nav{position:fixed;inset:auto 0 0;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--nav) + var(--sab));padding:0 4px var(--sab);background:var(--felt-2);border-top:1px solid var(--hair)}
+#nav{position:fixed;inset:auto 0 0;z-index:7;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;height:calc(var(--nav) + var(--sab));padding:0 4px var(--sab);background:var(--felt-2);border-top:1px solid var(--hair)}
 #nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:5px;border-radius:7px 7px 0 0;border:1px solid transparent;border-bottom:0;text-decoration:none;font-size:13px;line-height:1;color:#ffffffe0}
 #nav i{font:400 22px/1 "Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",sans-serif}
 #nav a.on{background:var(--paper);color:var(--ink);font-weight:700;border-color:var(--ink)}
-#nav a.on .r{color:var(--red)}#nav a.on .j{color:var(--blue)}
+#nav a.on .r{color:var(--red)}
 .full{padding:0;overflow:hidden}.full #top,.full #nav{display:none}
 @media (min-width:900px){
   body{padding-bottom:0}
   #top{height:64px;padding:0 20px}
-  #nav{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);height:64px;padding:0;background:none;border:0;grid-template-columns:repeat(5,auto);gap:4px}
-  #nav a{flex-direction:row;gap:8px;margin-top:12px;padding:0 16px;font-size:16px}
+  #nav{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);height:64px;padding:0;background:none;border:0;grid-template-columns:repeat(2,auto);gap:4px}
+  #nav a{flex-direction:row;gap:8px;margin-top:12px;padding:0 26px;font-size:16px}
 }
 
-/* Accueil */
-.home{display:grid;gap:16px;max-width:1200px;margin:0 auto;padding:16px 16px 14px}
-.next{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center}
-.next .what{display:contents}
-.next .what>:not(h1,p:first-of-type){grid-column:1/-1}
-.two{display:flex;grid-row:span 2}.two .card{width:96px}.two .card+.card{margin-left:-30px}
-.next h1{align-self:end}.next h1+p{align-self:start}
-.next :is(.soft,.but){font-size:15px;text-align:center}.next .but{margin-top:-4px;color:#ffffffd9}
-.path h2{margin-bottom:10px}.next h1{white-space:nowrap;font-size:29px}
+/* Les deux entrées. Jouer : un jeu par ligne, chacun montré par ses propres pièces. */
+.home{display:grid;align-content:space-evenly;gap:20px;max-width:1120px;min-height:calc(100dvh - 54px - var(--nav) - var(--sat) - var(--sab));margin:0 auto;padding:22px 18px}
+.poker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 20px;align-items:center}
+.two{display:flex}.two .card{width:104px}.two .card+.card{margin:10px 0 0 -52px}
+.poker h1+p{margin-top:8px}.poker .btn{grid-column:1/-1}
+.game{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center;padding-top:20px;border-top:1px solid var(--hair);text-decoration:none}
+.game .art{display:grid;place-items:center}.game svg{display:block}.game p{margin-top:4px;color:#ffffffe0}
+.trio{display:flex}.trio .card{width:50px}.trio .card+.card{margin:9px 0 0 -27px}.trio .card:last-child{margin-top:18px}
+@media (hover:hover){.game:hover h2{text-decoration:underline}}
+/* Apprendre : la prochaine étape, puis les quatre piles. */
+.study .soft{text-align:center}
 .piles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .piles a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none}
 .piles .card{width:100%;max-width:104px}.piles b{font-size:15px}
 .land{animation:land .45s ease-out}
 @keyframes land{from{transform:translateY(-60px) rotate(-6deg);opacity:0}}
-.todo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:9px 9px 9px 14px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-decoration:none;line-height:1.25}
-.todo small,.extra small{display:block}.todo small{color:var(--mut)}
-.extra{display:flex;align-items:center;gap:14px;padding-top:14px;border-top:1px solid var(--hair);text-decoration:none;line-height:1.3}
-.extra svg{display:block}.extra .mini{width:36px;margin:0 8px}.extra b{font:700 17px/1.2 var(--title)}.extra small{color:#ffffffd9;margin-top:3px}
+.todo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 10px 12px 16px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-decoration:none;line-height:1.25}
+.todo small{display:block;color:var(--mut)}.todo b{font-size:17px}
+@media (max-height:640px) and (orientation:portrait){.home{padding-block:16px;gap:16px}.two .card{width:88px}.two .card+.card{margin-left:-44px}.game{padding-top:16px}}
 @media (min-width:900px){
-  .home{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px 64px;min-height:calc(100dvh - 64px);padding:32px;align-items:center;align-content:space-evenly}
-  .next{grid-template-columns:auto minmax(0,1fr);gap:0 36px}.next .seg{flex-wrap:nowrap}.next .seg button{padding-inline:8px;font-size:15px}.next .what{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-  .two{grid-row:auto}.two .card{width:158px}.two .card+.card{margin-left:-96px;margin-top:22px}
-  .next h1{font-size:40px;align-self:auto}.next h1+p{align-self:auto}.next :is(.soft,.but){text-align:left}
-  .path h2{margin-bottom:18px;font-size:24px}.piles{gap:18px}.piles .card{max-width:120px}.extra{padding-top:26px}
+  .home{min-height:calc(100dvh - 64px);padding:32px}
+  .home:not(.study){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto;gap:0 72px;align-content:center}
+  .poker{grid-row:span 2;gap:0 40px}.two{grid-row:span 2}.two .card{width:190px}.two .card+.card{margin:26px 0 0 -112px}
+  .poker h1{font-size:44px}.poker>div{align-self:end}.poker .btn{grid-column:2;justify-self:start;align-self:start;margin-top:26px;min-width:190px}
+  .game{grid-template-columns:120px minmax(0,1fr);padding:34px 0}.game h2{font-size:26px}.game:nth-of-type(1){border-top:0}.game svg[width]{width:96px;height:96px}.trio .card{width:62px}.trio .card+.card{margin-left:-34px}
+  .study{max-width:760px;align-content:center;gap:44px}.study h1{font-size:40px}.piles{gap:26px}.piles .card{max-width:140px}.piles b{font-size:17px}
 }
-
-@media (max-width:389px){.next h1{font-size:25px}.seg button{padding-inline:6px!important;font-size:15px}}
+@media (max-width:389px){#top{padding:var(--sat) 4px 0 12px}#top .ic{width:40px}#brand{gap:7px;font-size:16.5px}.poker{column-gap:16px}.poker h1{font-size:27px}.seg button{padding-inline:6px!important;font-size:15px}}
 /* téléphone couché : la navigation remonte, l'accueil passe à deux colonnes */
 @media (orientation:landscape) and (max-height:520px) and (max-width:899px){
-  body{padding-bottom:0}#top{height:46px;padding:0 8px}#brand span,#lang{display:none}
-  #nav{position:absolute;inset:0 104px auto 50px;height:46px;padding:0;background:none;border:0}#nav a{flex-direction:row;gap:6px;margin-top:6px;font-size:14px}#nav i{font-size:17px}
-  .home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;align-items:center}.two .card{width:82px}.next h1{font-size:23px}.next{gap:10px 14px}.next p{font-size:14.5px}.seg button{padding-inline:4px;font-size:14px}.piles .card{max-width:66px}.path h2{font-size:18px}
+  body{padding-bottom:0}#top{height:46px;padding:0 8px}#top .btn{min-height:40px}#brand span{display:none}
+  #nav{position:absolute;inset:0 156px auto 156px;height:46px;padding:0;background:none;border:0}#nav a{flex-direction:row;gap:7px;margin-top:6px;font-size:15px}#nav i{font-size:17px}
+  .home{min-height:calc(100dvh - 46px);padding-block:14px}
+  .home:not(.study){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 32px;align-content:center}.poker{grid-row:span 2;gap:16px}.two .card{width:92px}.two .card+.card{margin-left:-46px}.game{grid-template-columns:76px minmax(0,1fr);gap:14px;padding:18px 0}.trio .card{width:42px}.trio .card+.card{margin-left:-24px}.game:nth-of-type(1){border-top:0}
+  .study{gap:12px}.study h1{font-size:23px}.todo{margin-top:8px;padding-block:7px}.piles{max-width:520px;width:100%;margin-inline:auto}.piles .card{max-width:78px}
 }
 
 /* Sélecteur à une ligne */
@@ -176,6 +181,7 @@ input[type=number],input[type=text]{height:42px;padding:0 10px;border:1px solid 
 input[type=number]{width:66px}input[type=text]{flex:1}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--blue)}
 input[type=range]{accent-color:var(--blue);flex:1;min-width:0}
+.vol span{width:78px}.air{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut)}.air:empty{display:none}.air b{color:var(--ink)}
 
 /* Une carte */
 .card{position:relative;flex:none;display:block;padding:0;border:0;background:none;aspect-ratio:71/100;border-radius:5%}

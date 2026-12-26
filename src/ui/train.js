@@ -5,7 +5,7 @@ import { ACTION_NAMES, explainRange, labelText, mixOf, rangeAction, rangeGrid, r
 import { SITUATIONS, TIERS } from '../poker/situations.js';
 import { faceSVG } from './cardart.js';
 import { $, fill, h, num } from './dom.js';
-import { column, verdict } from './learn.js';
+import { column, upLearn, verdict } from './learn.js';
 import { trained } from './progress.js';
 import { mini, minis } from './rich.js';
 import { sfx } from './sfx.js';
@@ -17,7 +17,7 @@ const seg = (label, items, cur, fn) => h('div.seg', { role: 'radiogroup', 'aria-
 
 export function trainView(app) {
   const t = store.get('train', {});
-  app.append(h('div.page', h('h1', tr('Practice', 'Exercices')), h('p.soft', tr('Short decisions, graded right away.', 'Des décisions courtes, corrigées tout de suite.')),
+  app.append(h('div.page', upLearn(), h('h1', tr('Practice', 'Exercices')), h('p.soft', tr('Short decisions, graded right away.', 'Des décisions courtes, corrigées tout de suite.')),
     column('d', [{ to: '#/pre', t: tr('Starting hands', 'Mains de départ'), d: tr('Raise, call or fold?', 'Relancer, suivre ou se coucher ?'), r: t.pre ? tr(`${t.pre} right`, `${t.pre} justes`) : '' }, { to: '#/drill', t: tr('Math drills', 'Calculs'), d: tr('Pot odds, outs, combos, MDF, expected value', 'Cotes, outs, combinaisons, MDF, espérance'), r: t.drill ? tr(`${t.drill} right`, `${t.drill} justes`) : '' }]),
     h('h2', tr('Explore', 'Explorer')),
     column('c', [{ to: '#/ranges', t: tr('Starting hand chart', 'Grille de départ'), d: tr('All 169 hands, position by position', 'Les 169 mains, position par position') }, { to: '#/sit', t: 'Situations', d: tr('Thirteen duels, from the most common to the rarest', 'Treize duels, du plus courant au plus rare') }, { to: '#/sim', t: tr('Simulator', 'Simulateur'), d: tr('Your chances with any cards you choose', 'Vos chances avec les cartes de votre choix') }, { to: '#/probas', t: tr('Probabilities', 'Probabilités'), d: tr('Deal thousands of hands and count', 'Distribuez des milliers de mains et comptez') }])));

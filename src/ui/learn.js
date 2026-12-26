@@ -8,13 +8,14 @@ import { sfx } from './sfx.js';
 import { store } from './store.js';
 
 const RANK = 'A23456789TJQK';
+export const upLearn = () => h('a.up', { href: '#/progress' }, tr('← Learn', '← Apprendre'));
 /** Une colonne de cartes qui se chevauchent, comme au solitaire : la carte n est le chapitre n. */
 export const column = (suit, rows) => h('nav.column', rows.map((r, i) => h('a.strip', { href: r.to, class: r.done ? 'done' : '' }, h('span', { html: mini(RANK[i] + suit) }), h('span', h('b', r.t), r.d ? h('small', r.d) : null), r.r ? h('i.right', r.r) : null)));
 
 export function learnView(app, id) {
   const read = store.get('read', {}), ch = CHAPTERS.find(c => c.id === +id);
   if (!ch) {
-    app.append(h('div.page', h('h1', tr('Course', 'Cours')), h('p.soft', tr('Six short chapters, in order. Read one, take its quiz, then play a few hands.', 'Six chapitres courts, dans l’ordre. Lisez-en un, faites son quiz, puis jouez quelques mains.')),
+    app.append(h('div.page', upLearn(), h('h1', tr('Course', 'Cours')), h('p.soft', tr('Six short chapters, in order. Read one, take its quiz, then play a few hands.', 'Six chapitres courts, dans l’ordre. Lisez-en un, faites son quiz, puis jouez quelques mains.')),
       column('h', CHAPTERS.map(c => ({ to: `#/learn/${c.id}`, t: c.title, d: c.lessons.map(l => l.t).join(', '), done: read[c.id], r: read[c.id] ? tr('Read', 'Lu') : '' }))),
       h('h2', tr('Just for fun', 'Pour le plaisir')), column('c', [{ to: '#/legends', t: tr('Legends and expert ideas', 'Légendes et idées des experts'), d: tr('Six true stories, and what each one teaches.', 'Six histoires vraies, et ce que chacune apprend.') }])));
     return;
@@ -38,7 +39,7 @@ export function quizView(app, id) {
   const ch = CHAPTERS.find(c => c.id === +id), scores = store.get('scores', {});
   if (id === 'tout' || ch) return run(app, ch);
   const seg = h('div.seg', { role: 'radiogroup', 'aria-label': tr('Question level', 'Niveau des questions') }, LV.map(([k, t]) => h('button', { role: 'radio', 'aria-checked': String(level === k), onclick: e => { level = k; sfx('clic'); $$('button', seg).forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget))); } }, t)));
-  app.append(h('div.page', h('h1', 'Quiz'), h('p.soft', tr('Every answer is explained. Only your best score is kept.', 'La bonne réponse est expliquée à chaque question. Seul le meilleur score est gardé.')), seg,
+  app.append(h('div.page', upLearn(), h('h1', 'Quiz'), h('p.soft', tr('Every answer is explained. Only your best score is kept.', 'La bonne réponse est expliquée à chaque question. Seul le meilleur score est gardé.')), seg,
     column('c', [...CHAPTERS.map(c => ({ to: `#/quiz/${c.id}`, t: c.title, d: `${QUESTIONS.filter(q => q.c === c.id).length} questions`, done: scores[c.id] >= 60, r: scores[c.id] != null ? pc(scores[c.id]) : '' })), { to: '#/quiz/tout', t: tr('All mixed', 'Tout mélangé'), d: tr('Twelve random questions', 'Douze questions au hasard') }])));
 }
 function run(app, ch) {
@@ -78,7 +79,7 @@ function run(app, ch) {
     box.replaceChildren(h('a.up', { href: '#/quiz' }, '← Quiz'), h('section.sheet', h('h1', ch ? ch.title : tr('Mixed quiz', 'Quiz mélangé')), h('p.big', tr(`${good} of ${list.length}`, `${good} sur ${list.length}`)),
       h('p', pct >= 60 ? tr('You have got it. Move on to the next step.', 'C’est acquis. Passez à la suite.') : tr('Reread the chapter, then try again: aim for 60%.', 'Relisez le chapitre, puis recommencez : visez 60 %.')),
       ch ? null : h('table.tab', h('tbody', Object.entries(by).map(([c, v]) => h('tr', h('td', `${c}. ${CHAPTERS[c - 1].title}`), h('td', tr(`${v.ok} of ${v.n}`, `${v.ok} sur ${v.n}`)))))),
-      h('div.end', pct >= 60 || !ch ? h('a.btn.go', { href: '#/home' }, tr('Continue', 'Continuer')) : h('a.btn.go', { href: `#/learn/${ch.id}` }, tr('Reread the chapter', 'Relire le chapitre')), h('button.btn', { onclick: () => { box.remove(); run(app, ch); } }, tr('Try again', 'Recommencer')))));
+      h('div.end', pct >= 60 || !ch ? h('a.btn.go', { href: '#/progress' }, tr('Continue', 'Continuer')) : h('a.btn.go', { href: `#/learn/${ch.id}` }, tr('Reread the chapter', 'Relire le chapitre')), h('button.btn', { onclick: () => { box.remove(); run(app, ch); } }, tr('Try again', 'Recommencer')))));
   }
 }
 export const verdict = (ok, html) => { sfx(ok ? 'points' : 'erreur', 4); return h('div.verdict', { class: ok ? 'ok' : 'leak' }, h('b', ok ? 'Correct' : 'Incorrect'), h('p', { html: rich(html) })); };

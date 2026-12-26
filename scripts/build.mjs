@@ -25,7 +25,8 @@ if (app) {
   files.sort();
   const h = createHash('sha256');
   for (const f of files) h.update(f).update(await readFile(f));
-  const list = files.map(f => path.relative(out, f).split(path.sep).join('/'));
+  // les musiques (15 Mo) ne se téléchargent qu'à l'écoute
+  const list = files.map(f => path.relative(out, f).split(path.sep).join('/')).filter(f => !f.startsWith('assets/music/'));
   await cp('sw.js', path.join(out, 'sw.js'));
   await swap(path.join(out, 'sw.js'), '__VERSION__', h.digest('hex').slice(0, 12));
   await swap(path.join(out, 'sw.js'), "['./']", JSON.stringify(['./', ...list]));

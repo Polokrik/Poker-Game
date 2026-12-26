@@ -6,13 +6,14 @@ const KEY = 'carte-mere:profil', RUN = 'carte-mere:partie';
 const DEF = {
   v: 1, full: false, tuto: {}, daily: {}, nag: 0,
   stats: { parties: 0, victoires: 0, mains: 0, best: 0, bestType: null, paires: 0, pairesServies: 0, quintes: 0, couleurs: 0, flops: 0, virus: 0, disques: 0, disqueMax: 0, bsod: 0, niveauMax: 1, types: {} },
-  set: { son: true, volume: 0.7, musique: true, vibre: true, rapide: false, tapis: 'vert', dos: 'bleu', tri: 'valeur' }
+  set: { son: true, volume: 0.7, volMus: 0.5, vibre: true, rapide: false, tapis: 'vert', dos: 'bleu', tri: 'valeur' }
 };
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible : la partie continue en mémoire */ } };
 
 const raw = read(KEY, {});
 export const P = { ...structuredClone(DEF), ...raw, stats: { ...DEF.stats, types: {}, ...raw.stats }, set: { ...DEF.set, ...raw.set } };
+if (raw.set?.musique === false && raw.set.volMus == null) P.set.volMus = 0; // musique coupée avant la version 2.4
 export const save = () => write(KEY, P);
 export const saveRun = r => write(RUN, r);
 export const loadRun = () => { const r = read(RUN, null); return r && r.v === 1 && DECKS[r.deckId] ? r : null; };

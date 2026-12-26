@@ -4,7 +4,9 @@
 
 Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique ce que veut la théorie à votre place, une revue de vos décisions après chaque main, un cours court et des exercices.
 
-**Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « Français » en haut de page ou dans les options.
+**Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « FR » en haut de page ou dans les options.
+
+Deux onglets : **Jouer**, avec un jeu par ligne (Texas Hold'em, Carte mère, Solitaire), et **Apprendre**, avec la prochaine étape et quatre piles qui montent de l'as au roi (table, cours, exercices, quiz).
 
 - **Table** : quatre niveaux (Découverte, Club, Semi-pro, Pro) ou vos cinq adversaires au choix. Touchez un joueur pour voir ses habitudes et deviner son profil. Le bouton du donneur avance d'une place à chaque main : votre position change donc à chaque main, comme à une vraie table.
 - **Cours** : six chapitres et les grands coups de l'histoire du poker.
@@ -65,6 +67,13 @@ La théorie rapporte plus contre de bons joueurs, et **moins contre des débutan
 ## Le solitaire
 Une donne n'est proposée que si le programme lui a trouvé une solution (`src/solitaire/solver.js`). La même recherche donne les indices et finit la partie quand plus rien n'est caché : **les indices connaissent donc les cartes cachées**. Quand elle ne trouve rien, la partie n'est pas forcément perdue, elle a seulement arrêté de chercher.
 
+## Les sons et la musique
+- **Effets** : de vraies prises de cartes et de jetons (`assets/sons.mp3`, 215 Ko), tirées au hasard parmi plusieurs et placées à gauche ou à droite selon le joueur. Plus la mise est grosse, plus on entend de jetons. Les notes sont synthétisées (`src/ui/sfx.js`).
+- **Musique** : douze morceaux, une ambiance par jeu (`src/ui/music.js`). Elle se tait dans « Apprendre », pour laisser lire. Un morceau se télécharge à la première écoute (0,6 à 2,5 Mo) et reste disponible hors ligne ; aucun ne se charge si le navigateur est en économie de données.
+- **Réglages** : le haut-parleur en haut de chaque écran coupe tout ; les options séparent effets et musique.
+
+Tout est en **CC0**, donc utilisable dans une application payante : titres, auteurs et liens dans [`assets/music/SOURCES.md`](assets/music/SOURCES.md).
+
 ## Développer
 ```bash
 npm install
@@ -76,8 +85,9 @@ npm run bots 6000 novice,prudent,tete,regulier,semi,pro -- --vite   # mesure le 
 npm run simulate 40 standard 0                                      # équilibrage du mode spécial
 node scripts/entrainer-bots.mjs <phh-dataset/data/pluribus>         # refait src/poker/data.js
 node scripts/icones.cjs                                             # refait les icônes
+node scripts/sons.mjs <dossier des originaux>                       # refait les effets et les musiques (demande ffmpeg)
 ```
-Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. `src/solitaire/` : celles du solitaire. Aucun des trois ne touche à la page. `src/ui/` : tout ce qui s'affiche. Sons et musique sont synthétisés.
+Modules ES sans bundler. `src/poker/` : le Hold'em, ses adversaires et le cours. `src/core/` : les règles du mode spécial. `src/solitaire/` : celles du solitaire. Aucun des trois ne touche à la page. `src/ui/` : tout ce qui s'affiche et s'entend.
 
 **Langues.** Chaque texte s'écrit sur place dans les deux langues, `tr('English', 'français')` (`src/lang.js`) ; le cours et le quiz ont un fichier par langue (`content.en.js`, `content.fr.js`). La langue est lue au chargement, donc en changer recharge la page. Les parties sauvegardées ne contiennent que des codes : une main commencée dans une langue continue dans l'autre. `tests/lang.test.mjs` vérifie qu'il ne reste pas de français dans la version anglaise et que les deux cours disent les mêmes chiffres.
 
@@ -111,8 +121,9 @@ Sur le site, il n'y a pas de paiement : la clé de test `TREFLE-2001` ouvre la v
 - Son équilibre ne porte que sur un tour d'enchères, avec quelques tailles de mise. Ce n'est pas un solveur professionnel : ses fréquences bougent de 5 points environ d'un calcul à l'autre.
 - L'équilibrage du mode spécial est mesuré par un joueur automatique : environ 37 % de victoires en Normal, 19 % en Expert, 3 % pour qui achète au hasard.
 - L'achat intégré n'a jamais été exécuté contre un vrai store, et l'APK n'a pas été essayé sur un téléphone.
+- Les musiques et les effets ont été choisis et réglés sur des mesures (volume, tempo, ressemblance avec une description), pas à l'oreille.
 - La version anglaise n'a pas été relue par une personne de langue maternelle anglaise.
 - Les noms « Hold'em Academy », « Hold'em Académie », « Motherboard » et « Carte mère » n'ont pas été vérifiés auprès des stores ni des marques.
 
 ## Crédits
-Mains de Pluribus : [phh-dataset](https://github.com/uoftcprg/phh-dataset) (licence MIT, Universal, Open, Free, and Transparent Computer Poker Research Group), d'après N. Brown et T. Sandholm, *Superhuman AI for multiplayer poker*, Science, 2019. Icônes : [Tango Desktop Project](http://tango.freedesktop.org/) (domaine public). Polices : Istok Web et Besley (SIL OFL 1.1, voir `assets/fonts/LICENCES.txt`). Cartes, sons et musique : faits pour le jeu. Projet indépendant, sans lien avec Microsoft ni avec les auteurs de Balatro. Code sous licence MIT.
+Mains de Pluribus : [phh-dataset](https://github.com/uoftcprg/phh-dataset) (licence MIT, Universal, Open, Free, and Transparent Computer Poker Research Group), d'après N. Brown et T. Sandholm, *Superhuman AI for multiplayer poker*, Science, 2019. Icônes : [Tango Desktop Project](http://tango.freedesktop.org/) (domaine public). Polices : Istok Web et Besley (SIL OFL 1.1, voir `assets/fonts/LICENCES.txt`). Bruits de cartes et de jetons : [Kenney](https://kenney.nl). Musiques : omfgdude, Spring Spring, TAD, Joth, Pro Sensory, congusbongus, Cleyton Kauffman et MintoDog, sur OpenGameArt (CC0). Cartes : dessinées pour le jeu. Projet indépendant, sans lien avec Microsoft ni avec les auteurs de Balatro. Code sous licence MIT.

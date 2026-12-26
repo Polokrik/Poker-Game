@@ -18,7 +18,7 @@ import { alertBox, dialog, notify } from './dialog.js';
 export function specialView(app) {
   const r = current(), on = r && !['lost', 'won'].includes(r.phase), exts = Object.keys(EXTS).filter(extUnlocked).length;
   const row = (t, d, fn) => h('button.strip', { onclick: () => { sfx('clic'); fn(); } }, h('span', h('b', t), h('small', d)));
-  app.append(h('div.page.special',
+  app.append(h('div.page.special', h('a.up', { href: '#/home' }, tr('← Games', '← Jeux')),
     h('header.lead', h('span', { html: chip(84) }), h('div', h('h1', tr('Motherboard', 'Carte mère')), h('p', tr('An infected PC, eight drives to clean. Your poker hands score points, and your add-ons multiply them.', 'Un PC infecté, huit disques à nettoyer. Vos mains de poker marquent des points, et vos extensions les multiplient.')))),
     h('ol.speed', { 'aria-label': tr('Speed', 'Vitesse') }, tr([['On the flop', '×2'], ['On the turn', '×1.5'], ['On the river', '×1']], [['Au flop', '×2'], ['À la turn', '×1,5'], ['À la river', '×1']]).map(([a, b]) => h('li', h('b', b), a))),
     h('p.soft', tr('Playing early pays more, waiting makes a better hand. The whole mode comes down to that choice.', 'Abattre tôt rapporte plus, attendre améliore la main. Tout le mode tient dans ce choix.')),

@@ -21,6 +21,15 @@ export function trefle(mood = 'calme') {
   <path d="${CLUB}" fill="url(#tG)" stroke="#12401a" stroke-width=".9" stroke-linejoin="round"/>${EY}<path d="${MO}" fill="${mood === 'content' || mood === 'surpris' ? '#5b1420' : 'none'}" stroke="#0d1a10" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
+const GLYPHS = {
+  son: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
+  muet: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+  reglages: '<path d="M4 7.5h7M17 7.5h3M4 16.5h3M13 16.5h7"/><circle cx="14" cy="7.5" r="2.6"/><circle cx="10" cy="16.5" r="2.6"/>',
+  menu: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>'
+};
+/** Pictogrammes des barres : son, son coupé, réglages, menu. */
+export const glyph = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPHS[k]}</svg>`;
+
 /** Emblème de « Carte mère » : une puce électronique frappée d'un trèfle. */
 export function chip(size = 64) {
   const pins = [18, 27, 36, 45].map(v => `<path d="M${v} 2v10M${v} 52v10M2 ${v}h10M52 ${v}h10"/>`).join('');

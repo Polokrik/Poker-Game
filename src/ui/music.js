@@ -1,86 +1,67 @@
-// Une bossa d'attente téléphonique, jouée en direct par un petit séquenceur : aucun fichier à télécharger.
-// La grille est écrite ; la mélodie est improvisée sur les notes des accords, donc elle ne boucle jamais à l'identique.
-import { audio } from './sfx.js';
+// La musique : une ambiance par jeu, chargée au moment où on l'écoute. Tous les morceaux sont en CC0 (voir assets/music/SOURCES.md).
+// Un seul lecteur sert à tout : les iPhone n'autorisent que celui qui a démarré pendant un geste.
+import { audio, isArmed, onArm, onDuck } from './sfx.js';
 
-// [basse, quinte, accord, notes permises à la mélodie]
-const G = {
-  calme: [
-    [38, 45, [53, 57, 60, 64], [69, 72, 74, 76, 77]], [43, 38, [53, 57, 59, 64], [69, 71, 74, 76, 79]],
-    [36, 43, [52, 55, 59, 62], [67, 71, 72, 74, 76]], [33, 40, [55, 61, 65], [69, 70, 73, 77]],
-    [41, 36, [57, 60, 64, 67], [69, 72, 76, 79]], [34, 41, [56, 60, 62, 65], [68, 72, 74, 77]],
-    [40, 47, [55, 59, 62, 66], [67, 71, 74, 78]], [33, 40, [55, 59, 61, 64], [69, 71, 73, 76]]
-  ],
-  virus: [
-    [38, 45, [53, 57, 59, 64], [69, 72, 74, 77]], [38, 44, [53, 56, 59, 62], [68, 71, 74, 77]],
-    [43, 38, [55, 58, 62, 64], [67, 70, 74, 76]], [33, 39, [55, 58, 61, 64], [67, 70, 73, 76]]
-  ]
+export const TRACKS = {
+  'chill-lofi': ['Chill Lofi Inspired', 'omfgdude'], jazz: ['Jazz', 'Spring Spring'], 'rainy-forest': ['Rainy Forest', 'TAD'], bartender: ['Bartender', 'TAD'],
+  'cup-of-tea': ['A Cup of Tea', 'TAD'], cue: ['Cue', 'TAD'], 'morning-rain': ['Morning Rain', 'TAD'],
+  'bossa-nova': ['Bossa Nova', 'Joth'], 'mocha-frapp': ['Mocha Frapp', 'Pro Sensory'], 'raspberry-jam': ['Raspberry Jam', 'congusbongus'], 'buy-something': ['Buy Something!', 'Cleyton Kauffman'], 'jazzy-battle': ['Jazzy Battle Theme', 'MintoDog']
 };
-const BPM = { calme: 108, virus: 126 };
-const COMP = [[0, 3, 6, 10, 13], [0, 3, 7, 10, 14]]; // doubles-croches où tombe l'accord, une mesure sur deux
-const CELLS = [[0, 3, 6], [2, 4, 6, 10], [0, 6, 8, 11], [4, 7, 10], [0]];
-const hz = m => 440 * 2 ** ((m - 69) / 12);
+const LISTS = { table: ['chill-lofi', 'jazz', 'rainy-forest', 'bartender'], solitaire: ['cup-of-tea', 'cue', 'morning-rain'], special: ['bossa-nova', 'mocha-frapp', 'raspberry-jam'], boutique: ['buy-something'], virus: ['jazzy-battle'] };
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
-let bus = null, timer = 0, next = 0, step = 0, bar = 0, mood = 'calme', last = 74, cell = [], rest = 0, hiss = null;
-
-function build(ctx, out) {
-  bus = ctx.createGain(); bus.gain.value = 0;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
-  bus.connect(lp); lp.connect(out);
-  hiss = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
-  const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+let want = null, now = null, vol = 0.5, el = null, gain = null, turn = 0, tries = 0, live = false; // live : le morceau demandé s'entend vraiment
+const at = {}, urls = new Map(), eco = () => navigator.connection?.saveData === true;
+const ramp = (v, s) => { const c = audio(), t = c.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(v, t + s); };
+function build() {
+  if (el) return;
+  const c = audio(); el = new Audio(); gain = c.createGain(); gain.gain.value = 0;
+  c.createMediaElementSource(el).connect(gain); gain.connect(c.destination);
+  el.addEventListener('ended', () => { if (live) skip(1500); });
 }
-function osc(ctx, type, f, t, a, d, g, mod) {
-  const o = ctx.createOscillator(), e = ctx.createGain();
-  o.type = type; o.frequency.value = f;
-  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  if (mod) { // un modulateur bref donne l'attaque de piano électrique
-    const m = ctx.createOscillator(), mg = ctx.createGain(); m.frequency.value = f * mod;
-    mg.gain.setValueAtTime(f * 1.4, t); mg.gain.exponentialRampToValueAtTime(1, t + 0.18); m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(t + d);
+/** Le fichier entier, gardé en mémoire tant qu'il sert : il se lit aussi hors ligne une fois écouté. */
+async function file(k) {
+  if (!urls.has(k)) {
+    const r = await fetch(new URL(`assets/music/${k}.mp3`, document.baseURI)); if (!r.ok) throw new Error(r.status);
+    urls.set(k, URL.createObjectURL(await r.blob()));
+    if (urls.size > 3) { const old = urls.keys().next().value; URL.revokeObjectURL(urls.get(old)); urls.delete(old); }
   }
-  o.connect(e); e.connect(bus); o.start(t); o.stop(t + d + 0.02);
+  return urls.get(k);
 }
-function tick(ctx, t, f, d, g) {
-  const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), e = ctx.createGain();
-  n.buffer = hiss; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.4;
-  e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  n.connect(b); b.connect(e); e.connect(bus); n.start(t); n.stop(t + d);
-}
-function play(ctx, t, s16) {
-  const grid = G[mood], [root, fifth, chord, tones] = grid[bar % grid.length], q = 60 / BPM[mood], s = step;
-  if (s === 0 || s === 8) osc(ctx, 'triangle', hz(s ? fifth : root), t, 0.008, q * 1.5, 0.3);
-  if (s === 6 || s === 14) osc(ctx, 'triangle', hz(s === 6 ? fifth : root), t, 0.008, q * 0.5, 0.2);
-  if (COMP[bar % 2].includes(s)) chord.forEach((m, i) => osc(ctx, 'sine', hz(m), t + i * 0.006, 0.006, q * 0.9, 0.05, 2));
-  if (s % 2 === 0) tick(ctx, t, 7800, 0.035, s % 4 === 2 ? 0.05 : 0.025);
-  if ([0, 3, 6, 10, 12].includes(s) && bar % 4 !== 3) tick(ctx, t, 1900, 0.03, 0.09);
-  if (mood === 'virus' && s % 4 === 0) osc(ctx, 'square', hz(root + 24), t, 0.004, 0.07, 0.035);
-  if (s === 0) { // une phrase, puis une respiration
-    if (rest > 0) { rest--; cell = []; } else { cell = CELLS[Math.floor(Math.random() * CELLS.length)]; if (Math.random() < 0.4) rest = 1 + Math.floor(Math.random() * 2); }
-  }
-  if (cell.includes(s)) {
-    const near = tones.slice().sort((a, b) => Math.abs(a - last) - Math.abs(b - last)).filter(m => m !== last).slice(0, 3);
-    last = near[Math.floor(Math.random() * near.length)];
-    osc(ctx, 'sine', hz(last), t + Math.random() * 0.012, 0.005, q * 1.3, 0.11, 4);
+const spot = m => at[m] ||= [0, 0];
+async function start(mood) {
+  const me = ++turn; now = mood; live = false; const [i, t] = spot(mood), k = LISTS[mood][i];
+  try {
+    const u = await file(k); if (me !== turn) return;
+    el.src = u; el.currentTime = t; await el.play(); if (me !== turn) return;
+    tries = 0; live = true; ramp(vol, 1.4);
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: TRACKS[k][0], artist: TRACKS[k][1] });
+  } catch {
+    if (me !== turn) return;
+    now = null; if (++tries < 4) { at[mood] = [(i + 1) % LISTS[mood].length, 0]; setTimeout(sync, 400 * tries); } // hors ligne, ou lecture refusée avant un vrai geste
   }
 }
-function loop() {
-  const { ctx } = audio();
-  if (ctx.state !== 'running') return;
-  if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-  while (next < ctx.currentTime + 0.35) {
-    const s16 = 15 / BPM[mood];
-    play(ctx, next + (step % 2 ? s16 * 0.08 : 0), s16);
-    next += s16; step = (step + 1) % 16; if (step === 0) bar++;
-  }
+/** Accorde ce qu'on entend à ce qui est demandé. */
+function sync() {
+  if (!isArmed()) return;
+  const goal = vol > 0 && !document.hidden && !eco() ? want : null;
+  if (goal === now) { if (live) ramp(vol, 0.2); return; }
+  build(); const me = ++turn;
+  if (!now) return void start(goal);
+  if (live) at[now][1] = el.currentTime;
+  now = null; live = false; ramp(0, 0.45);
+  setTimeout(() => { if (me !== turn) return; el.pause(); if (goal) start(goal); }, 480);
 }
-export function startMusic() {
-  if (timer) return;
-  const { ctx, out } = audio(); if (!bus) build(ctx, out);
-  bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(0.8, ctx.currentTime, 1.2);
-  timer = setInterval(loop, 90);
+/** L'ambiance voulue : 'table', 'solitaire', 'special', 'boutique', 'virus', ou null pour le silence. */
+export function music(mood) { if (want !== mood) { want = mood; tries = 0; sync(); } }
+export function setMusic(v) { vol = v; tries = 0; sync(); }
+/** Morceau suivant, après un court silence si celui-ci vient de finir. */
+export function skip(ms = 0) {
+  if (!now) return;
+  const m = now, me = ++turn; live = false; at[m] = [(spot(m)[0] + 1) % LISTS[m].length, 0]; if (!ms) ramp(0, 0.2);
+  setTimeout(() => { if (me === turn) start(m); }, ms || 220);
 }
-export function stopMusic() {
-  if (!timer) return;
-  clearInterval(timer); timer = 0;
-  const { ctx } = audio(); bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
-}
-export function setMood(m) { if (m !== mood) { mood = m; bar = 0; } }
+export const playing = () => { const m = now || want; return m && vol > 0 ? TRACKS[LISTS[m][spot(m)[0]]] : null; };
+onArm(() => { try { build(); el.src = SILENCE; el.play().catch(() => {}); sync(); } catch { /* audio indisponible */ } });
+onDuck(s => { if (!live) return; const t = audio().currentTime, g = gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(vol * 0.3, t + 0.06); g.setValueAtTime(vol * 0.3, t + s); g.linearRampToValueAtTime(vol, t + s + 0.9); });
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', sync);

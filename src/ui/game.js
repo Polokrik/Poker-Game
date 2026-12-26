@@ -7,13 +7,15 @@ import { DECKS, DIFFS, LEVELS, VIRUSES, diskName, handLevel } from '../core/item
 import { randomSeed } from '../core/rng.js';
 import * as R from '../core/run.js';
 import { bestScore, speedOf } from '../core/score.js';
+import { glyph } from './art.js';
 import { $, $$, h, icon, num, wait } from './dom.js';
 import { burst, cardEl, countLed, cpu, handName, led, lightSlot, pcb, setCpu, setLed, virusText } from './hw.js';
 import { P, bump, loadRun, pool, save, saveRun } from './profile.js';
 import { lostBox, resultBox, wonBox } from './endings.js';
-import { setMood, startMusic, stopMusic } from './music.js';
+import { music } from './music.js';
 import { shopView } from './shop.js';
-import { buzz, isArmed, sfx } from './sfx.js';
+import { muteBtn } from './settings.js';
+import { buzz, sfx } from './sfx.js';
 import { hush, say, setFace } from './trefle.js';
 import { alertBox, closeTip, dialog, notify } from './dialog.js';
 
@@ -39,8 +41,7 @@ export function runView(app) {
   root = h('section.run'); app.append(root);
   const ro = new ResizeObserver(size); ro.observe(root);
   render();
-  if (P.set.son && P.set.musique && isArmed()) startMusic();
-  return () => { ro.disconnect(); hush(); closeTip(); stopMusic(); root = null; };
+  return () => { ro.disconnect(); hush(); closeTip(); root = null; };
 }
 export function openGame(r) {
   if (r) { run = r; sel = []; shown = new Set(); busy = false; persist(); }
@@ -60,7 +61,7 @@ function render() {
   const v = { select: selectView, play: playView, shop: () => shopView(run, api), result: resultView, won: resultView }[run.phase];
   if (!v) return;
   const boss = run.phase === 'play' && run.level === 2;
-  root.classList.toggle('virus', boss); setMood(boss ? 'virus' : 'calme');
+  root.classList.toggle('virus', boss); music(boss ? 'virus' : run.phase === 'shop' ? 'boutique' : 'special');
   root.replaceChildren(topbar(), v());
   size();
   tutorial();
@@ -84,7 +85,7 @@ function size() {
 function topbar() {
   const t = run.phase === 'shop' ? tr('Shop', 'Boutique') : run.phase === 'play' ? levelName(run, run.disk, run.level) : tr(`Drive ${diskName(run.disk)}`, `Disque ${diskName(run.disk)}`);
   return h('header.tbar', h('button.btn.back', { onclick: () => { sfx('clic'); quit(); }, 'aria-label': tr('Leave the game', 'Quitter la partie') }, '←'),
-    h('b.ttl', t.replace(/_/g, '_\u200b')), counts(), h('button.btn', { onclick: menu }, 'Menu'));
+    h('b.ttl', t.replace(/_/g, '_\u200b')), counts(), muteBtn(), h('button.btn.ic', { onclick: menu, 'aria-label': 'Menu', html: glyph('menu') }));
 }
 /** Ce qu'il reste : mains, défausses, Ko, pioche. */
 function counts() {
@@ -307,7 +308,7 @@ function leave() { R.leaveShop(run); persist(); sfx('clic'); render(); }
 async function lose(s, score, target) {
   const r = run; finishDaily(false);
   persist();
-  setMood('calme'); sfx('perdu'); buzz([120, 60, 240]);
+  music('special'); sfx('perdu'); buzz([120, 60, 240]);
   const c = await lostBox(r, score, target);
   run = null;
   if (c === 'encore') return start({ deck: r.deckId, diff: r.diff });
