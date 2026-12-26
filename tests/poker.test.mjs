@@ -194,9 +194,11 @@ test('coach : un tirage est un tirage, pas une main devant', () => {
   assert.equal(b.outs, 0, 'plus de tirage à la river'); assert(!/tirage/.test(advice(b, q.cards).t.join(' ')));
 });
 test('coach : le conseil ne dépend pas des habitudes des adversaires', () => {
-  const [g, p] = spot('BB', 'BTN', 'BB', 'Ks 9s', 'Kh 7c 2d', ['check', 0.67]), eq = () => analyze(g, p).eq, a = eq();
+  // mêmes tirages au sort avant et après : tout écart viendrait donc des habitudes, pas du hasard
+  const [g, p] = spot('BB', 'BTN', 'BB', 'Ks 9s', 'Kh 7c 2d', ['check', 0.67]), vrai = Math.random;
+  const calc = () => { let x = 12345; Math.random = () => (x = (x * 16807) % 2147483647) / 2147483647; try { return JSON.stringify(analyze(g, p)); } finally { Math.random = vrai; } }, a = calc();
   Object.values(g.stats).forEach(s => { for (const k in s) if (typeof s[k] === 'number') s[k] = 400; });
-  assert(Math.abs(eq() - a) < 0.04, 'mêmes chances estimées');
+  assert.equal(calc(), a, 'même analyse, au chiffre près');
 });
 test('coach : à tapis ou à la river, le prix tranche', () => {
   for (const [cards, want] of [['Kc Qd', 'call'], ['6s 5s', 'fold']]) {
