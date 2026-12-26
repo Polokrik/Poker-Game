@@ -2,7 +2,7 @@
 
 *Learn Texas Hold'em by playing it: a table with five opponents who each have their own style, a coach, a review of your decisions after every hand, a short course, drills, and a poker roguelike. Free, no ads, play chips only. The app is in English by default; French is one tap away. The rest of this file is in French.*
 
-Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique ce que veut la théorie à votre place, une revue de vos décisions après chaque main, un cours court et des exercices.
+Apprendre le Texas Hold'em en y jouant. Une table contre cinq adversaires qui ont chacun leur caractère, un coach qui explique le choix idéal à votre place, une revue de vos décisions après chaque main, un cours court et des exercices.
 
 **Jouer : https://polokrik.github.io/Poker-Game/** (téléphone et PC, installable, hors ligne). En anglais par défaut, en français avec le bouton « FR » en haut de page ou dans les options.
 
@@ -47,12 +47,12 @@ Les jetons sont fictifs : rien ne se gagne, rien ne s'achète à la table.
 Le pro mesuré ici est la version allégée du calcul ; celle de la table réfléchit deux fois plus longtemps.
 
 ## Le coach
-Il dit ce que recommande la théorie à votre place, et pourquoi : la position et l'initiative, puis le rôle de la main (valeur, main moyenne, tirage, bluff), puis le prix. Il suppose des adversaires solides et **ignore leurs habitudes**, qui sont sur leur fiche (`src/poker/theory.js` pour le calcul, `coach.js` pour les mots).
+Il donne le choix idéal à votre place, d'après la théorie des jeux, et pourquoi : la position et l'initiative, puis le rôle de la main (valeur, main moyenne, tirage, bluff), puis le prix. Il suppose des adversaires solides et **ignore leurs habitudes**, qui sont sur leur fiche (`src/poker/theory.js` pour le calcul, `coach.js` pour les mots).
 
 - **Avant le flop** : les fréquences des pros à chaque place. Si des joueurs ont seulement suivi, il relance plus gros, avec moins de mains.
 - **Après le flop, à deux** : l'équilibre du tour d'enchères (CFR+), tempéré par ce que les pros font dans la même situation.
 - **À trois ou plus** : l'usage des pros, corrigé par les chances et la cote. Aucun équilibre n'est calculé.
-- **La revue** compare vos décisions à ces fréquences : une action que la théorie choisit parfois n'est pas une erreur.
+- **La revue** compare vos décisions à ces fréquences : une action qui se défend une partie du temps n'est pas une erreur.
 
 **Ce que gagne un joueur qui suit le conseil à la lettre**, en grosses blinds pour 100 mains (marge à 95 %) :
 

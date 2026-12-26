@@ -50,7 +50,7 @@ const sample = l => { const a = RANKS.indexOf(l[0]), b = RANKS.indexOf(l[1]); re
 /** « A9o » se lit « A-9 dépareillés », « 88 » se lit « Paire de huit ». */
 export const labelText = l => (l[2] ? `${l[0]}-${l[1]}`.replace('T', '10') + (l[2] === 's' ? tr(' suited', ' assortis') : tr(' offsuit', ' dépareillés')) : handText(score(sample(l))));
 /** « 7 fois sur 10 », « presque toujours ». */
-export const often = p => (p >= 0.95 ? tr('almost always', 'presque toujours') : p <= 0.05 ? tr('almost never', 'presque jamais') : p > 0.45 && p < 0.55 ? tr('half the time', 'une fois sur deux') : tr(`${Math.round(p * 10)} times out of 10`, `${Math.round(p * 10)} fois sur 10`));
+export const often = p => (p >= 0.95 ? tr('almost always', 'presque toujours') : p <= 0.05 ? tr('almost never', 'presque jamais') : p > 0.45 && p < 0.55 ? tr('half the time', 'une fois sur deux') : tr(`${Math.round(p * 10)} time${Math.round(p * 10) === 1 ? '' : 's'} out of 10`, `${Math.round(p * 10)} fois sur 10`));
 
 /** Ce que la main elle-même apporte : domination, couleur, brelan, cartes bloquées. */
 export function handWhy(sit, label, action) {
